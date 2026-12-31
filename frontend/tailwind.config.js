@@ -1,3 +1,5 @@
+import colors from 'tailwindcss/colors'
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{vue,js,ts,jsx,tsx}'],
@@ -5,51 +7,18 @@ export default {
   theme: {
     extend: {
       colors: {
-        // 主色调 - 星屿品牌薄荷青 / 科技青蓝（600 / 700 适配白色文字）
-        primary: {
-          50: '#effdfa',
-          100: '#d3faf2',
-          200: '#a8f3e7',
-          300: '#70e6d9',
-          400: '#35d2c9',
-          500: '#12b5b5',
-          600: '#007f89',
-          700: '#006574',
-          800: '#075260',
-          900: '#0a414f',
-          950: '#042b38'
-        },
-        // 辅助色 - 星屿品牌金（克制点缀：描边 / active 指示 / 图标底）
-        accent: {
-          50: '#fffaef',
-          100: '#fdf0cf',
-          200: '#f7e1a9',
-          300: '#f1d28d',
-          400: '#e6bf71',
-          500: '#d9af5f',
-          600: '#b88a39',
-          700: '#916823',
-          800: '#74501c',
-          900: '#5c401b',
-          950: '#34220c'
-        },
-        // 深色模式背景 - 深青蓝海军阶（950 页面底 / 900 表体 / 800 卡片与表头；侧栏用 primary-900 品牌深青蓝）
-        dark: {
-          50: '#f3f9fa',
-          100: '#e3f0f3',
-          200: '#c8dfe6',
-          300: '#9fbfcd',
-          400: '#769eaf',
-          500: '#527d91',
-          600: '#385d72',
-          700: '#234257',
-          800: '#142f42',
-          900: '#0c2032',
-          950: '#061421'
-        }
+        // 主色调 - 蓝
+        primary: colors.blue,
+        // 辅助色 - 琥珀（图标底、提示类点缀）
+        accent: colors.amber,
+        // 中性色统一用 zinc：gray 供浅色主题，dark 供深色主题
+        // （950 页面底 / 900 侧栏 / 800 卡片与输入框 / 700、600 边框）
+        gray: colors.zinc,
+        dark: colors.zinc
       },
       fontFamily: {
         sans: [
+          '"Geist Variable"',
           'system-ui',
           '-apple-system',
           'BlinkMacSystemFont',
@@ -62,25 +31,28 @@ export default {
           'Microsoft YaHei',
           'sans-serif'
         ],
-        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+        mono: ['"Geist Mono Variable"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
       },
       boxShadow: {
-        glass: '0 8px 32px rgba(8, 119, 132, 0.09)',
-        'glass-sm': '0 4px 16px rgba(8, 119, 132, 0.06)',
-        glow: '0 0 20px rgba(18, 181, 181, 0.24)',
-        'glow-lg': '0 0 40px rgba(18, 181, 181, 0.34)',
-        card: '0 1px 3px rgba(8, 82, 99, 0.06), 0 1px 2px rgba(8, 82, 99, 0.04)',
-        'card-hover': '0 10px 32px rgba(8, 119, 132, 0.12)',
-        'inner-glow': 'inset 0 1px 0 rgba(210, 255, 249, 0.18)'
+        glass: '0 8px 32px rgba(0, 0, 0, 0.08)',
+        'glass-sm': '0 4px 16px rgba(0, 0, 0, 0.06)',
+        glow: '0 0 20px rgba(59, 130, 246, 0.25)',
+        'glow-lg': '0 0 40px rgba(59, 130, 246, 0.35)',
+        card: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+        'card-hover': '0 10px 40px rgba(0, 0, 0, 0.08)',
+        'inner-glow': 'inset 0 1px 0 rgba(255, 255, 255, 0.1)'
       },
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
-        'gradient-primary': 'linear-gradient(135deg, #007f89 0%, #006f91 50%, #075b87 100%)',
-        'gradient-dark': 'linear-gradient(135deg, #142f42 0%, #061421 100%)',
+        'gradient-primary': 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
+        'gradient-dark': 'linear-gradient(135deg, #27272a 0%, #18181b 100%)',
         'gradient-glass':
-          'linear-gradient(135deg, rgba(255,255,255,0.28) 0%, rgba(211,250,242,0.10) 100%)',
+          'linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%)',
         'mesh-gradient':
-          'radial-gradient(at 40% 20%, rgba(112, 230, 217, 0.18) 0px, transparent 50%), radial-gradient(at 80% 0%, rgba(56, 189, 248, 0.09) 0px, transparent 50%), radial-gradient(at 0% 50%, rgba(53, 210, 201, 0.12) 0px, transparent 50%)'
+          'radial-gradient(at 40% 20%, rgba(59, 130, 246, 0.12) 0px, transparent 50%), radial-gradient(at 80% 0%, rgba(37, 99, 235, 0.08) 0px, transparent 50%), radial-gradient(at 0% 50%, rgba(59, 130, 246, 0.08) 0px, transparent 50%)',
+        // 浅色页面底的细网格线，配合 bg-[size:40px_40px] 使用
+        'grid-lines':
+          'linear-gradient(#e4e4e7 1px, transparent 1px), linear-gradient(90deg, #e4e4e7 1px, transparent 1px)'
       },
       animation: {
         'fade-in': 'fadeIn 0.3s ease-out',
@@ -118,8 +90,8 @@ export default {
           '100%': { backgroundPosition: '200% 0' }
         },
         glow: {
-          '0%': { boxShadow: '0 0 20px rgba(18, 181, 181, 0.24)' },
-          '100%': { boxShadow: '0 0 30px rgba(53, 210, 201, 0.36)' }
+          '0%': { boxShadow: '0 0 20px rgba(59, 130, 246, 0.25)' },
+          '100%': { boxShadow: '0 0 30px rgba(59, 130, 246, 0.4)' }
         }
       },
       backdropBlur: {

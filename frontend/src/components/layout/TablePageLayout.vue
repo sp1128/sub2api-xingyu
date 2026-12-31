@@ -18,7 +18,7 @@
     </div>
 
     <!-- 固定区域：分页器 -->
-    <div v-if="$slots.pagination" class="layout-section-fixed">
+    <div v-if="$slots.pagination" class="layout-section-fixed layout-section-pagination">
       <slot name="pagination" />
     </div>
   </div>
@@ -46,12 +46,17 @@ onUnmounted(() => {
 <style scoped>
 /* 桌面端：Flexbox 布局 */
 .table-page-layout {
-  @apply flex flex-col gap-4;
-  height: calc(100vh - 56px - 3rem); /* 减去 header(h-14) + lg:p-6 的上下padding */
+  @apply flex flex-col gap-6;
+  height: calc(100vh - 64px - 4rem); /* 减去 header(h-16) + lg:p-8 的上下padding */
 }
 
 .layout-section-fixed {
   @apply flex-shrink-0;
+}
+
+/* 分页器独立成卡片，与表格圆角、边框保持一致 */
+.layout-section-pagination :deep(> div) {
+  @apply rounded-xl border border-gray-200 dark:border-dark-700;
 }
 
 .layout-section-scrollable {
@@ -60,7 +65,7 @@ onUnmounted(() => {
 
 /* 表格滚动容器 - 增强版表体滚动方案 */
 .table-scroll-container {
-  @apply flex flex-col overflow-hidden h-full bg-white dark:bg-dark-900 rounded-xl border border-gray-200 dark:border-dark-700 shadow-card;
+  @apply flex flex-col overflow-hidden h-full bg-white dark:bg-dark-800 rounded-xl border border-gray-200 dark:border-dark-700 shadow-card;
 }
 
 .table-scroll-container :deep(.table-wrapper) {
@@ -84,11 +89,11 @@ onUnmounted(() => {
 }
 
 .table-scroll-container :deep(th) {
-  @apply px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-dark-400 border-b border-gray-200 dark:border-dark-700;
+  @apply px-5 py-4 text-left text-sm font-medium normal-case tracking-normal text-gray-600 dark:text-dark-300 border-b border-gray-200 dark:border-dark-700;
 }
 
 .table-scroll-container :deep(td) {
-  @apply px-4 py-2.5 text-sm text-gray-700 dark:text-gray-200 border-b border-gray-100 dark:border-dark-800;
+  @apply px-5 py-4 text-sm text-gray-700 dark:text-gray-300 border-b border-gray-100 dark:border-dark-800;
 }
 
 /* 移动端：恢复正常滚动 */

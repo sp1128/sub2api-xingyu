@@ -51,7 +51,7 @@
         class="rounded-xl border border-gray-200 bg-white p-4 shadow-card transition-colors dark:border-dark-700 dark:bg-dark-900"
         :class="{
           'cursor-pointer': clickableRows,
-          'border-accent-400 bg-primary-50/60 ring-1 ring-accent-400/40 dark:border-accent-500/70 dark:bg-primary-900/20': selectable && isRowSelected(row, index)
+          'border-primary-300 bg-primary-50/60 dark:border-primary-700 dark:bg-primary-900/20': selectable && isRowSelected(row, index)
         }"
         @click="clickableRows && emit('rowClick', row)"
       >
@@ -105,7 +105,7 @@
           <th
             v-if="selectable"
             scope="col"
-            class="sticky-header-cell w-11 min-w-11 px-3 py-2.5 text-center"
+            class="sticky-header-cell w-11 min-w-11 px-3 py-3 text-center"
           >
             <input
               type="checkbox"
@@ -123,9 +123,9 @@
             scope="col"
             :aria-sort="column.sortable ? getColumnAriaSort(column.key) : undefined"
             :class="[
-              'sticky-header-cell py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-dark-400',
+              'sticky-header-cell py-3 text-left text-sm font-medium text-gray-600 dark:text-dark-300',
               getAdaptivePaddingClass(),
-              { 'cursor-pointer transition-colors hover:bg-primary-50 hover:text-primary-700 dark:hover:bg-dark-700 dark:hover:text-primary-300': column.sortable },
+              { 'cursor-pointer transition-colors hover:bg-gray-100 dark:hover:bg-dark-700': column.sortable },
               getStickyColumnClass(column, index),
               column.class
             ]"
@@ -169,10 +169,10 @@
       <tbody class="table-body divide-y divide-gray-100 bg-white dark:divide-dark-800 dark:bg-dark-900">
         <!-- Loading skeleton -->
         <tr v-if="loading" v-for="i in 5" :key="i">
-          <td v-if="selectable" class="w-11 min-w-11 px-3 py-2.5">
+          <td v-if="selectable" class="w-11 min-w-11 px-3 py-4">
             <div class="mx-auto h-4 w-4 animate-pulse rounded bg-gray-200 dark:bg-dark-700"></div>
           </td>
-          <td v-for="column in columns" :key="column.key" :class="['whitespace-nowrap py-2.5', getAdaptivePaddingClass()]">
+          <td v-for="column in columns" :key="column.key" :class="['whitespace-nowrap py-4', getAdaptivePaddingClass()]">
             <div class="animate-pulse">
               <div class="h-4 w-3/4 rounded bg-gray-200 dark:bg-dark-700"></div>
             </div>
@@ -213,14 +213,14 @@
             :data-row-id="resolveRowKey(item.row, item.index)"
             :data-index="item.index"
             :ref="item.measure ? measureElement : undefined"
-            class="transition-colors hover:bg-primary-50/50 dark:hover:bg-dark-800/70"
+            class="transition-colors hover:bg-gray-50 dark:hover:bg-dark-800"
             :class="{
               'cursor-pointer': clickableRows,
-              'datatable-row-selected bg-primary-50/70 dark:bg-primary-900/20': selectable && isRowSelected(item.row, item.index)
+              'datatable-row-selected bg-primary-50 dark:bg-primary-900/20': selectable && isRowSelected(item.row, item.index)
             }"
             @click="clickableRows && emit('rowClick', item.row)"
           >
-            <td v-if="selectable" class="w-11 min-w-11 px-3 py-2.5 text-center">
+            <td v-if="selectable" class="w-11 min-w-11 px-3 py-4 text-center">
               <input
                 type="checkbox"
                 class="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500 dark:border-dark-600 dark:bg-dark-800"
@@ -235,7 +235,7 @@
               v-for="(column, colIndex) in columns"
               :key="column.key"
               :class="[
-                'whitespace-nowrap py-2.5 text-sm text-gray-700 dark:text-gray-200',
+                'whitespace-nowrap py-4 text-sm text-gray-700 dark:text-gray-300',
                 getAdaptivePaddingClass(),
                 getStickyColumnClass(column, colIndex),
                 column.class
@@ -967,11 +967,11 @@ defineExpose({
   position: sticky;
   top: 0;
   z-index: 200;
-  background-color: rgb(249 250 251);
+  background-color: rgb(250 250 250); /* gray-50 */
 }
 
 .dark .table-wrapper .table-header {
-  background-color: rgb(27 41 64); /* dark-800 #1B2940 */
+  background-color: rgb(39 39 42); /* dark-800 */
 }
 
 /* 表体保持在表头下方 */
@@ -985,11 +985,11 @@ defineExpose({
   position: sticky;
   top: 0;
   z-index: 210; /* 必须高于所有表体内容 */
-  background-color: rgb(249 250 251);
+  background-color: rgb(250 250 250); /* gray-50 */
 }
 
 .dark .sticky-header-cell {
-  background-color: rgb(27 41 64); /* dark-800 #1B2940 */
+  background-color: rgb(39 39 42); /* dark-800 */
 }
 
 /* Sticky 列基础样式 */
@@ -1029,29 +1029,29 @@ tbody .sticky-col {
 }
 
 .dark tbody .sticky-col {
-  background-color: rgb(17 29 49); /* dark-900 #111D31 */
+  background-color: rgb(24 24 27); /* dark-900 */
 }
 
 /* hover 状态保持 */
 tbody tr:hover .sticky-col {
-  background-color: rgb(240 245 252); /* primary-50 #F0F5FC */
+  background-color: rgb(250 250 250); /* gray-50 */
 }
 
 .dark tbody tr:hover .sticky-col {
-  background-color: rgb(27 41 64); /* dark-800 #1B2940 */
+  background-color: rgb(39 39 42); /* dark-800 */
 }
 
-/* 选中行：金色左指示条 + sticky 列同步底色（普通单元格底色由 utility 类给出） */
+/* 选中行：蓝色左指示条 + sticky 列同步底色（普通单元格底色由 utility 类给出） */
 tbody tr.datatable-row-selected > td:first-child {
-  box-shadow: inset 2px 0 0 #d9af5f; /* accent-500 */
+  box-shadow: inset 2px 0 0 #3b82f6; /* primary-500 */
 }
 
 tbody tr.datatable-row-selected .sticky-col {
-  background-color: rgb(230 239 250);
+  background-color: rgb(239 246 255); /* primary-50 */
 }
 
 .dark tbody tr.datatable-row-selected .sticky-col {
-  background-color: rgb(22 40 63);
+  background-color: rgb(25 31 49); /* primary-900/20 叠加在 dark-900 上 */
 }
 
 /* 阴影只在可滚动时显示 */

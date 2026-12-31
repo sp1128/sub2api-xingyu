@@ -163,6 +163,12 @@ export default {
 
   // Navigation
   nav: {
+    groupAdmin: '管理后台',
+    groupAccess: '接入与调用',
+    groupBilling: '充值与订单',
+    groupStatus: '状态与监测',
+    groupBenefits: '福利与活动',
+    groupAccount: '账户与更多',
     dashboard: '仪表盘',
     announcements: '公告',
     apiKeys: 'API 密钥',
