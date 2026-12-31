@@ -20,63 +20,71 @@
       </span>
     </button>
 
-    <Transition name="date-picker-dropdown">
-      <div v-if="isOpen" class="date-picker-dropdown">
-        <!-- Quick presets -->
-        <div class="date-picker-presets">
-          <button
-            v-for="preset in presets"
-            :key="preset.value"
-            @click="selectPreset(preset)"
-            :class="['date-picker-preset', isPresetActive(preset) && 'date-picker-preset-active']"
-          >
-            {{ t(preset.labelKey) }}
-          </button>
-        </div>
-
-        <div class="date-picker-divider"></div>
-
-        <!-- Custom date range inputs -->
-        <div class="date-picker-custom">
-          <div class="date-picker-field">
-            <label class="date-picker-label">{{ t('dates.startDate') }}</label>
-            <input
-              type="date"
-              v-model="localStartDate"
-              :max="localEndDate || tomorrow()"
-              class="date-picker-input"
-              @change="onDateChange"
-            />
+    <Teleport to="body">
+      <Transition name="date-picker-dropdown">
+        <div
+          v-if="isOpen"
+          ref="dropdownRef"
+          class="date-picker-dropdown"
+          :style="dropdownStyle"
+        >
+          <!-- Quick presets -->
+          <div class="date-picker-presets">
+            <button
+              v-for="preset in presets"
+              :key="preset.value"
+              @click="selectPreset(preset)"
+              :class="['date-picker-preset', isPresetActive(preset) && 'date-picker-preset-active']"
+            >
+              {{ t(preset.labelKey) }}
+            </button>
           </div>
-          <div class="date-picker-separator">
-            <Icon name="arrowRight" size="sm" class="text-gray-400" />
-          </div>
-          <div class="date-picker-field">
-            <label class="date-picker-label">{{ t('dates.endDate') }}</label>
-            <input
-              type="date"
-              v-model="localEndDate"
-              :min="localStartDate"
-              :max="tomorrow()"
-              class="date-picker-input"
-              @change="onDateChange"
-            />
-          </div>
-        </div>
 
-        <!-- Apply button -->
-        <div class="date-picker-actions">
-          <button @click="apply" class="date-picker-apply">
-            {{ t('dates.apply') }}
-          </button>
+          <div class="date-picker-divider"></div>
+
+          <!-- Custom date range inputs -->
+          <div class="date-picker-custom">
+            <div class="date-picker-field">
+              <label class="date-picker-label">{{ t('dates.startDate') }}</label>
+              <input
+                type="date"
+                v-model="localStartDate"
+                :max="localEndDate || tomorrow()"
+                class="date-picker-input"
+                @change="onDateChange"
+              />
+            </div>
+            <div class="date-picker-separator">
+              <Icon name="arrowRight" size="sm" class="text-gray-400" />
+            </div>
+            <div class="date-picker-field">
+              <label class="date-picker-label">{{ t('dates.endDate') }}</label>
+              <input
+                type="date"
+                v-model="localEndDate"
+                :min="localStartDate"
+                :max="tomorrow()"
+                class="date-picker-input"
+                @change="onDateChange"
+              />
+            </div>
+          </div>
+
+          <!-- Apply button -->
+          <div class="date-picker-actions">
+            <button @click="apply" class="date-picker-apply">
+              {{ t('dates.apply') }}
+            </button>
+          </div>
         </div>
-      </div>
-    </Transition>
+      </Transition>
+    </Teleport>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import type { CSSProperties } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/components/icons/Icon.vue'
 
@@ -104,6 +112,18 @@ const { t, locale } = useI18n()
 
 const isOpen = ref(false)
 const containerRef = ref<HTMLElement | null>(null)
+
+// XY overlay: teleported date range picker
+const dropdownRef = ref<HTMLElement | null>(null)
+
+const dropdownStyle = ref<CSSProperties>({
+  position: 'fixed',
+  left: '0px',
+  top: '0px',
+  visibility: 'hidden',
+  zIndex: 'var(--z-dropdown, 1000)'
+})
+
 const localStartDate = ref(props.startDate)
 const localEndDate = ref(props.endDate)
 const activePreset = ref<string | null>('last24Hours')
@@ -256,7 +276,299 @@ const onDateChange = () => {
   }
 }
 
+// ----------------------------------------------------------
+// Teleported dropdown positioning
+// ----------------------------------------------------------
+
+const DROPDOWN_GAP = 8
+const VIEWPORT_PADDING = 8
+const PREFERRED_DROPDOWN_WIDTH = 320
+
+let positionFrame: number | null = null
+let dropdownResizeObserver: ResizeObserver | null = null
+let overlayListenersAttached = false
+
+const getTriggerElement = (): HTMLElement | null => {
+  return containerRef.value?.querySelector<HTMLElement>(
+    '.date-picker-trigger'
+  ) ?? containerRef.value
+}
+
+const updateDropdownPosition = () => {
+  if (!isOpen.value || typeof window === 'undefined') return
+
+  const trigger = getTriggerElement()
+  const dropdown = dropdownRef.value
+
+  if (!trigger || !dropdown) return
+
+  const rect = trigger.getBoundingClientRect()
+
+  // visualViewport improves behavior on mobile browsers,
+  // especially when the virtual keyboard changes available space.
+  const viewport = window.visualViewport
+
+  const viewportWidth =
+    viewport?.width ||
+    document.documentElement.clientWidth ||
+    window.innerWidth
+
+  const viewportHeight =
+    viewport?.height ||
+    document.documentElement.clientHeight ||
+    window.innerHeight
+
+  const viewportLeft = viewport?.offsetLeft ?? 0
+  const viewportTop = viewport?.offsetTop ?? 0
+
+  const viewportRight = viewportLeft + viewportWidth
+  const viewportBottom = viewportTop + viewportHeight
+
+  const paddingX = Math.min(VIEWPORT_PADDING, viewportWidth / 2)
+  const paddingY = Math.min(VIEWPORT_PADDING, viewportHeight / 2)
+
+  const availableWidth = Math.max(
+    0,
+    viewportWidth - paddingX * 2
+  )
+
+  // The usual width is 320px. Extremely narrow mobile screens
+  // shrink the dropdown instead of creating horizontal overflow.
+  const width = Math.min(
+    Math.max(PREFERRED_DROPDOWN_WIDTH, rect.width),
+    availableWidth
+  )
+
+  // Apply width before measuring height so wrapped content and
+  // mobile layouts are measured at their final available width.
+  dropdown.style.width = `${width}px`
+
+  const borderHeight = Math.max(
+    0,
+    dropdown.offsetHeight - dropdown.clientHeight
+  )
+
+  // scrollHeight preserves the full content height even when a
+  // previous placement already constrained max-height.
+  const naturalHeight = Math.max(
+    dropdown.scrollHeight + borderHeight,
+    dropdown.offsetHeight
+  )
+
+  const minLeft = viewportLeft + paddingX
+
+  const maxLeft = Math.max(
+    minLeft,
+    viewportRight - paddingX - width
+  )
+
+  const left = Math.min(
+    Math.max(rect.left, minLeft),
+    maxLeft
+  )
+
+  const minTop = viewportTop + paddingY
+  const maxBottom = viewportBottom - paddingY
+
+  // A completely scrolled-away trigger should not leave a
+  // detached menu floating at the viewport edge.
+  //
+  // Skip this check for zero-sized DOM geometry, as used by
+  // jsdom and temporarily hidden layout containers.
+  if (
+    (rect.width > 0 || rect.height > 0) &&
+    (
+      rect.bottom < viewportTop ||
+      rect.top > viewportBottom ||
+      rect.right < viewportLeft ||
+      rect.left > viewportRight
+    )
+  ) {
+    isOpen.value = false
+    return
+  }
+
+  const spaceBelow = Math.max(
+    0,
+    maxBottom - rect.bottom - DROPDOWN_GAP
+  )
+
+  const spaceAbove = Math.max(
+    0,
+    rect.top - DROPDOWN_GAP - minTop
+  )
+
+  // Prefer opening downwards. Flip upwards when the dropdown
+  // does not fit and the upper side has more usable space.
+  const openAbove =
+    naturalHeight > spaceBelow &&
+    spaceAbove > spaceBelow
+
+  const availableHeight = openAbove
+    ? spaceAbove
+    : spaceBelow
+
+  const renderedHeight = Math.min(
+    naturalHeight,
+    availableHeight
+  )
+
+  let top = openAbove
+    ? rect.top - DROPDOWN_GAP - renderedHeight
+    : rect.bottom + DROPDOWN_GAP
+
+  const maxTop = Math.max(
+    minTop,
+    maxBottom - renderedHeight
+  )
+
+  top = Math.min(Math.max(top, minTop), maxTop)
+
+  dropdownStyle.value = {
+    position: 'fixed',
+    left: `${left}px`,
+    top: `${top}px`,
+    width: `${width}px`,
+    maxHeight: `${availableHeight}px`,
+    visibility: 'visible',
+    zIndex: 'var(--z-dropdown, 1000)',
+    transformOrigin: openAbove ? 'bottom left' : 'top left'
+  }
+}
+
+const scheduleDropdownPosition = () => {
+  if (!isOpen.value || typeof window === 'undefined') return
+
+  if (positionFrame !== null) return
+
+  if (typeof window.requestAnimationFrame !== 'function') {
+    updateDropdownPosition()
+    return
+  }
+
+  positionFrame = window.requestAnimationFrame(() => {
+    positionFrame = null
+    updateDropdownPosition()
+  })
+}
+
+const handleOverlayScroll = (event: Event) => {
+  const target = event.target
+
+  // Scrolling inside a height-constrained dropdown must not
+  // dismiss or unnecessarily reposition the dropdown itself.
+  if (
+    target instanceof Node &&
+    dropdownRef.value?.contains(target)
+  ) {
+    return
+  }
+
+  scheduleDropdownPosition()
+}
+
+const startOverlayTracking = () => {
+  if (typeof window === 'undefined') return
+  if (overlayListenersAttached) return
+
+  overlayListenersAttached = true
+
+  // Capture scroll events from nested scroll containers too.
+  window.addEventListener('scroll', handleOverlayScroll, true)
+  window.addEventListener('resize', scheduleDropdownPosition)
+
+  window.visualViewport?.addEventListener(
+    'resize',
+    scheduleDropdownPosition
+  )
+
+  window.visualViewport?.addEventListener(
+    'scroll',
+    scheduleDropdownPosition
+  )
+
+  if (typeof ResizeObserver !== 'undefined') {
+    dropdownResizeObserver = new ResizeObserver(() => {
+      scheduleDropdownPosition()
+    })
+
+    const trigger = getTriggerElement()
+
+    if (trigger) {
+      dropdownResizeObserver.observe(trigger)
+    }
+
+    if (dropdownRef.value) {
+      dropdownResizeObserver.observe(dropdownRef.value)
+    }
+  }
+}
+
+const stopOverlayTracking = () => {
+  if (typeof window === 'undefined') return
+
+  if (
+    positionFrame !== null &&
+    typeof window.cancelAnimationFrame === 'function'
+  ) {
+    window.cancelAnimationFrame(positionFrame)
+  }
+
+  positionFrame = null
+
+  dropdownResizeObserver?.disconnect()
+  dropdownResizeObserver = null
+
+  if (!overlayListenersAttached) return
+
+  overlayListenersAttached = false
+
+  window.removeEventListener('scroll', handleOverlayScroll, true)
+  window.removeEventListener('resize', scheduleDropdownPosition)
+
+  window.visualViewport?.removeEventListener(
+    'resize',
+    scheduleDropdownPosition
+  )
+
+  window.visualViewport?.removeEventListener(
+    'scroll',
+    scheduleDropdownPosition
+  )
+}
+
+// flush: 'post' ensures that Vue has mounted the Teleport target
+// before measuring. It also avoids an extra nextTick requirement
+// for the initial positioning in component tests.
+watch(isOpen, (open) => {
+  if (!open) {
+    stopOverlayTracking()
+    return
+  }
+
+  startOverlayTracking()
+  updateDropdownPosition()
+}, { flush: 'post' })
+
+// Locale changes can alter preset text and dropdown geometry.
+watch(locale, () => {
+  if (isOpen.value) {
+    scheduleDropdownPosition()
+  }
+}, { flush: 'post' })
+
 const toggle = () => {
+  if (!isOpen.value) {
+    // Avoid a visible flash at the previous trigger position.
+    dropdownStyle.value = {
+      position: 'fixed',
+      left: '0px',
+      top: '0px',
+      visibility: 'hidden',
+      zIndex: 'var(--z-dropdown, 1000)'
+    }
+  }
+
   isOpen.value = !isOpen.value
 }
 
@@ -272,9 +584,32 @@ const apply = () => {
 }
 
 const handleClickOutside = (event: MouseEvent) => {
-  if (containerRef.value && !containerRef.value.contains(event.target as Node)) {
-    isOpen.value = false
+  if (!isOpen.value) return
+
+  const target = event.target
+  const container = containerRef.value
+  const dropdown = dropdownRef.value
+
+  if (!container || !(target instanceof Node)) return
+
+  // Teleport moves the dropdown outside containerRef.
+  // Both the trigger and the teleported panel are internal.
+  const path = typeof event.composedPath === 'function'
+    ? event.composedPath()
+    : []
+
+  if (container.contains(target) || path.includes(container)) {
+    return
   }
+
+  if (
+    dropdown &&
+    (dropdown.contains(target) || path.includes(dropdown))
+  ) {
+    return
+  }
+
+  isOpen.value = false
 }
 
 const handleEscape = (event: KeyboardEvent) => {
@@ -316,6 +651,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  stopOverlayTracking()
   document.removeEventListener('click', handleClickOutside)
   document.removeEventListener('keydown', handleEscape)
 })
@@ -351,13 +687,23 @@ onUnmounted(() => {
 }
 
 .date-picker-dropdown {
-  @apply absolute left-0 z-[100] mt-2;
+  position: fixed;
+  z-index: var(--z-dropdown, 1000);
+
+  box-sizing: border-box;
+  width: 320px;
+  min-width: 0;
+  max-width: calc(100vw - 16px);
+  margin: 0;
+
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
   @apply bg-white dark:bg-dark-800;
   @apply rounded-xl;
   @apply border border-gray-200 dark:border-dark-700;
   @apply shadow-lg shadow-black/10 dark:shadow-black/30;
-  @apply overflow-hidden;
-  @apply min-w-[320px];
 }
 
 .date-picker-presets {
@@ -386,6 +732,28 @@ onUnmounted(() => {
 
 .date-picker-field {
   @apply flex-1;
+  min-width: 0;
+}
+
+.date-picker-field input {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Avoid squeezing native date inputs on narrow mobile screens. */
+@media (max-width: 380px) {
+  .date-picker-custom {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .date-picker-field {
+    width: 100%;
+  }
+
+  .date-picker-separator {
+    display: none;
+  }
 }
 
 .date-picker-label {
@@ -427,7 +795,12 @@ onUnmounted(() => {
 /* Dropdown animation */
 .date-picker-dropdown-enter-active,
 .date-picker-dropdown-leave-active {
-  transition: all 0.2s ease;
+  /* Never animate fixed top/left during scroll or resize. */
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.date-picker-dropdown-leave-active {
+  pointer-events: none;
 }
 
 .date-picker-dropdown-enter-from,

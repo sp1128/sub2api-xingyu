@@ -45,6 +45,7 @@ describe('DateRangePicker', () => {
       },
       global: {
         stubs: {
+          teleport: true,
           Icon: true
         }
       }
@@ -64,6 +65,7 @@ describe('DateRangePicker', () => {
       },
       global: {
         stubs: {
+          teleport: true,
           Icon: true
         }
       }

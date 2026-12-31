@@ -1328,3 +1328,329 @@
 
 /* ===== bridge.10 UI repair: END ===== */
 
+/* ===== XY OVERLAY LAYERS v1 BEGIN ===== */
+
+/*
+ * 星屿 API - Unified overlay stacking contract
+ *
+ * Root stacking order:
+ *
+ *    0      normal page content
+ *   30      sticky application header
+ *   35      active card / glass card / table container
+ *   38      header while its own dropdown is open
+ *   40      sidebar
+ *   50      modal / dialog / drawer
+ * 1000      dropdown / picker / popover
+ * 9999      toast
+ * 99999     global tooltip
+ *
+ * IMPORTANT:
+ *
+ * backdrop-filter, filter, transform, opacity, isolation and
+ * positioned elements with non-auto z-index may create stacking
+ * contexts. A descendant cannot escape its ancestor's stacking
+ * context simply by using a larger z-index.
+ *
+ * Use Teleport to body for overlays which must escape clipping
+ * or cross independent stacking contexts.
+ *
+ * Existing exceptions intentionally preserved:
+ *
+ * - Select:             100000020
+ * - Onboarding:         99999998+
+ * - Toast:              9999
+ * - NavigationProgress: 9999
+ * - HelpTooltip:        99999
+ * - Announcement:       100-120
+ * - DataTable sticky:   200-220, local to its table context
+ *
+ * Do not globally normalize the above components.
+ */
+
+:root {
+  --z-content: 0;
+
+  --z-header: 30;
+  --z-card-raised: 35;
+  --z-header-active: 38;
+  --z-sidebar: 40;
+
+  --z-modal: 50;
+  --z-dropdown: 1000;
+
+  --z-toast: 9999;
+  --z-tooltip: 99999;
+}
+
+/*
+ * Shared layer utilities.
+ *
+ * These are intentionally declared outside Tailwind @layer.
+ * Existing component styles and utility classes may otherwise
+ * override them depending on stylesheet ordering.
+ */
+
+.xy-z-content {
+  z-index: var(--z-content);
+}
+
+.xy-z-dropdown {
+  z-index: var(--z-dropdown) !important;
+}
+
+.xy-z-tooltip {
+  z-index: var(--z-tooltip) !important;
+}
+
+.xy-z-modal {
+  z-index: var(--z-modal) !important;
+}
+
+/*
+ * Global semantic classes.
+ *
+ * Keep existing positioning, dimensions, backdrop-filter,
+ * transition and visual styling unchanged.
+ */
+
+.dropdown {
+  z-index: var(--z-dropdown) !important;
+}
+
+.modal-overlay {
+  z-index: var(--z-modal) !important;
+}
+
+.sidebar {
+  z-index: var(--z-sidebar) !important;
+}
+
+/*
+ * Header stacking context.
+ *
+ * Raising only the dropdown is insufficient because glass /
+ * backdrop-filter creates an independent stacking context.
+ */
+
+.xy-app-header {
+  z-index: var(--z-header) !important;
+}
+
+.xy-app-header .dropdown,
+.xy-app-header .xy-z-dropdown {
+  z-index: var(--z-dropdown) !important;
+}
+
+/*
+ * DataTable sticky headers must not participate directly in
+ * the root stacking context.
+ *
+ * Do not change overflow here. DataTable still owns scrolling.
+ */
+
+.table-container {
+  isolation: isolate;
+}
+
+/*
+ * Card stacking fallback.
+ *
+ * Do not permanently assign z-index: 0 to every card.
+ * Keeping inactive cards at auto avoids unnecessary stacking
+ * contexts and preserves normal document ordering.
+ *
+ * Only active cards become positioned/raised.
+ *
+ * :where() keeps selector specificity low enough to avoid
+ * interfering with existing explicit positioning utilities.
+ */
+
+:is(.card, .glass-card, .card-glass, .table-container):focus-within {
+  z-index: var(--z-card-raised);
+}
+
+/* XY OVERLAY: lift tooltip host only while its group is hovered */
+@media (hover: hover) {
+  .card:hover:has(.group:hover .xy-z-tooltip) {
+    z-index: var(--z-card-raised);
+  }
+}
+
+:where(.card, .glass-card, .card-glass, .table-container):focus-within:not(
+  :where(.absolute, .fixed, .sticky)
+) {
+  position: relative;
+}
+
+/*
+ * :has() enhancement.
+ *
+ * Scope the search to actual card/table containers, never
+ * body:has(...) or a universal *:has(...).
+ *
+ * Supported overlay structures:
+ *
+ * - Shared .dropdown
+ * - Migrated .xy-z-dropdown
+ * - Role-based menus/listboxes
+ * - Visible absolute Tailwind overlays
+ * - Existing picker/popover/tooltip semantic classes
+ * - aria-expanded triggers
+ *
+ * v-if nodes disappear normally.
+ * Common v-show and Tailwind hidden states are excluded.
+ */
+
+@supports selector(.card:has(.dropdown)) {
+  :is(.card, .glass-card, .card-glass, .table-container):has(
+    :is(
+      .dropdown,
+      .xy-z-dropdown,
+      .xy-z-tooltip,
+      .date-picker-dropdown,
+      .proxy-selector-dropdown,
+      .model-whitelist-dropdown,
+      .locale-dropdown,
+      .version-dropdown,
+      .auto-refresh-dropdown,
+      .account-selector-dropdown,
+      .subscription-dropdown,
+      .endpoint-popover,
+      .usage-popover,
+      .platform-usage-dropdown,
+      .account-usage-tooltip,
+      .account-status-tooltip,
+      [role="listbox"],
+      [role="menu"],
+      [role="tooltip"],
+      [data-overlay-open="true"],
+      [aria-expanded="true"],
+      .absolute.z-10,
+      .absolute.z-20,
+      .absolute.z-30,
+      .absolute.z-40,
+      .absolute.z-50,
+      .absolute.z-\[100\],
+      .absolute.z-\[1000\]
+    ):not(
+      .hidden,
+      .invisible,
+      .opacity-0,
+      [hidden],
+      [aria-hidden="true"],
+      [style*="display: none"],
+      [style*="display:none"]
+    )
+  ) {
+    z-index: var(--z-card-raised);
+  }
+
+  :where(.card, .glass-card, .card-glass, .table-container):not(
+    :where(.absolute, .fixed, .sticky)
+  ):has(
+    :is(
+      .dropdown,
+      .xy-z-dropdown,
+      .xy-z-tooltip,
+      .date-picker-dropdown,
+      .proxy-selector-dropdown,
+      .model-whitelist-dropdown,
+      .locale-dropdown,
+      .version-dropdown,
+      .auto-refresh-dropdown,
+      .account-selector-dropdown,
+      .subscription-dropdown,
+      .endpoint-popover,
+      .usage-popover,
+      .platform-usage-dropdown,
+      .account-usage-tooltip,
+      .account-status-tooltip,
+      [role="listbox"],
+      [role="menu"],
+      [role="tooltip"],
+      [data-overlay-open="true"],
+      [aria-expanded="true"],
+      .absolute.z-10,
+      .absolute.z-20,
+      .absolute.z-30,
+      .absolute.z-40,
+      .absolute.z-50,
+      .absolute.z-\[100\],
+      .absolute.z-\[1000\]
+    ):not(
+      .hidden,
+      .invisible,
+      .opacity-0,
+      [hidden],
+      [aria-hidden="true"],
+      [style*="display: none"],
+      [style*="display:none"]
+    )
+  ) {
+    position: relative;
+  }
+
+  /*
+   * Open header menu must remain above raised cards,
+   * but below sidebar, dialogs and global overlays.
+   */
+
+  .xy-app-header:has(
+    :is(
+      .dropdown,
+      .xy-z-dropdown,
+      [role="menu"],
+      [role="listbox"],
+      [aria-expanded="true"]
+    ):not(
+      .hidden,
+      .invisible,
+      .opacity-0,
+      [hidden],
+      [aria-hidden="true"],
+      [style*="display: none"],
+      [style*="display:none"]
+    )
+  ) {
+    z-index: var(--z-header-active) !important;
+  }
+
+  /*
+   * CSS hover tooltips that stay mounted while inactive.
+   * Only raise their owner while the group is active.
+   */
+
+  :is(.card, .glass-card, .card-glass, .table-container):has(
+    .group:hover :is(
+      .group-hover\:visible,
+      .group-hover\:opacity-100,
+      .group-hover\:block
+    )
+  ) {
+    z-index: var(--z-card-raised);
+  }
+
+  :where(.card, .glass-card, .card-glass, .table-container):not(
+    :where(.absolute, .fixed, .sticky)
+  ):has(
+    .group:hover :is(
+      .group-hover\:visible,
+      .group-hover\:opacity-100,
+      .group-hover\:block
+    )
+  ) {
+    position: relative;
+  }
+}
+
+/*
+ * Also provide a keyboard/focus fallback for browsers without
+ * :has() support.
+ */
+
+.xy-app-header:focus-within {
+  z-index: var(--z-header-active) !important;
+}
+
+/* ===== XY OVERLAY LAYERS v1 END ===== */

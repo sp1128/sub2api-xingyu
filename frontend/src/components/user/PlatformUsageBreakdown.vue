@@ -24,7 +24,7 @@
     <div
       v-if="hasBreakdown"
       :class="showBreakdown ? 'block' : 'hidden md:group-hover/usage:block'"
-      class="pointer-events-none absolute right-0 top-full z-50 mt-2 w-64 max-w-[calc(100vw-4rem)] rounded-md bg-gray-900 px-3 py-2 text-xs text-white shadow-xl dark:bg-dark-600 md:left-full md:right-auto md:top-0 md:ml-2 md:mt-0"
+      class="pointer-events-none absolute right-0 top-full xy-z-dropdown mt-2 w-64 max-w-[calc(100vw-4rem)] rounded-md bg-gray-900 px-3 py-2 text-xs text-white shadow-xl dark:bg-dark-600 md:left-full md:right-auto md:top-0 md:ml-2 md:mt-0"
     >
       <div class="mb-1.5 flex items-center justify-between gap-3 border-b border-white/10 pb-1 text-[11px] opacity-80">
         <span>{{ t('admin.users.platformBreakdown') }}</span>
