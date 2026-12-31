@@ -72,6 +72,8 @@ func ProvideAuthService(
 	affiliateService *AffiliateService,
 	userPlatformQuotaRepo UserPlatformQuotaRepository,
 	mcpOAuthService *MCPOAuthService,
+	redisClient *redis.Client,
+	telegramNotify *TelegramNotifyService,
 ) *AuthService {
 	svc := NewAuthService(
 		entClient,
@@ -93,7 +95,16 @@ func ProvideAuthService(
 	if mcpOAuthService != nil {
 		svc.SetMCPGrantRevoker(mcpOAuthService)
 	}
+	if store := NewRedisBridgeNonceStore(redisClient); store != nil {
+		svc.SetBridgeNonceStore(store)
+	}
+	svc.SetTelegramNotify(telegramNotify)
 	return svc
+}
+
+// ProvideTelegramNotifyService 创建管理员 TG 直发通知服务（环境变量配置，未配置静默跳过）。
+func ProvideTelegramNotifyService(cfg *config.Config) *TelegramNotifyService {
+	return NewTelegramNotifyService(cfg)
 }
 
 // ProvideOAuthRefreshAPI creates OAuthRefreshAPI with the default lock TTL.
@@ -882,6 +893,7 @@ func ProvideAPIKeyService(
 var ProviderSet = wire.NewSet(
 	// Core services
 	ProvideAuthService,
+	ProvideTelegramNotifyService,
 	NewPasskeyService,
 	NewUserService,
 	NewMCPOAuthService,
@@ -1042,9 +1054,10 @@ func ProvideBalanceNotifyService(emailService *EmailService, settingRepo Setting
 }
 
 // ProvidePaymentService creates PaymentService and attaches notification email delivery.
-func ProvidePaymentService(entClient *dbent.Client, registry *payment.Registry, loadBalancer payment.LoadBalancer, redeemService *RedeemService, subscriptionSvc *SubscriptionService, configService *PaymentConfigService, userRepo UserRepository, groupRepo GroupRepository, affiliateService *AffiliateService, notificationEmailService *NotificationEmailService) *PaymentService {
+func ProvidePaymentService(entClient *dbent.Client, registry *payment.Registry, loadBalancer payment.LoadBalancer, redeemService *RedeemService, subscriptionSvc *SubscriptionService, configService *PaymentConfigService, userRepo UserRepository, groupRepo GroupRepository, affiliateService *AffiliateService, notificationEmailService *NotificationEmailService, telegramNotify *TelegramNotifyService) *PaymentService {
 	svc := NewPaymentService(entClient, registry, loadBalancer, redeemService, subscriptionSvc, configService, userRepo, groupRepo, affiliateService)
 	svc.SetNotificationEmailService(notificationEmailService)
+	svc.SetTelegramNotify(telegramNotify)
 	return svc
 }
 

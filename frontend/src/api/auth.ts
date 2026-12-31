@@ -168,6 +168,27 @@ export async function login2FA(request: TotpLogin2FARequest): Promise<AuthRespon
 }
 
 /**
+ * Exchange a Xingyu store SSO bridge ticket for a login session.
+ * Returns full auth or a 2FA challenge, same shape as password login.
+ */
+export async function exchangeBridgeTicket(ticket: string): Promise<LoginResponse> {
+  const { data } = await apiClient.post<LoginResponse>('/auth/bridge/exchange', {
+    bridge_token: ticket
+  })
+  if (!isTotp2FARequired(data)) {
+    setAuthToken(data.access_token)
+    if (data.refresh_token) {
+      setRefreshToken(data.refresh_token)
+    }
+    if (data.expires_in) {
+      setTokenExpiresAt(data.expires_in)
+    }
+    localStorage.setItem('auth_user', JSON.stringify(data.user))
+  }
+  return data
+}
+
+/**
  * User registration
  * @param userData - Registration data (username, email, password)
  * @returns Authentication response with token and user data

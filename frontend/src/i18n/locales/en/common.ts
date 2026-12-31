@@ -364,6 +364,13 @@ export default {
       completing: 'Completing registration…',
       completeRegistrationFailed: 'Registration failed. Please check your invitation code and try again.'
     },
+    bridge: {
+      callbackTitle: 'Completing Xingyu account sign-in',
+      callbackProcessing: 'Verifying your sign-in, please wait...',
+      totpHint: 'This account has two-factor authentication enabled. Enter the code to continue.',
+      verifyAndContinue: 'Verify and continue',
+      failed: 'One-click sign-in failed or the link expired. Please retry from the store, or sign in with email and password.'
+    },
     oauthFlow: {
       profileDetailsTitle: 'Use {providerName} profile details',
       profileDetailsDescription: 'Choose whether to apply the nickname or avatar from {providerName} to this account.',

@@ -505,7 +505,31 @@ func (s *PaymentService) markCompleted(ctx context.Context, o *dbent.PaymentOrde
 }
 
 func (s *PaymentService) dispatchPaymentFulfillmentNotification(o *dbent.PaymentOrder, auditAction string) {
-	if s == nil || s.notificationEmailService == nil || o == nil {
+	if s == nil || o == nil {
+		return
+	}
+	// 管理员 TG 收款通知与用户邮件通知相互独立，任一未配置不影响另一个。
+	// markCompleted 以审计日志存在性保证本钩子只触发一次，通知天然幂等。
+	if s.telegramNotify != nil && (auditAction == "RECHARGE_SUCCESS" || auditAction == "SUBSCRIPTION_SUCCESS") {
+		currentBalance := ""
+		if s.userRepo != nil {
+			ctx, cancel := context.WithTimeout(context.Background(), emailSendTimeout)
+			if user, err := s.userRepo.GetByID(ctx, o.UserID); err == nil && user != nil {
+				currentBalance = fmt.Sprintf("%.2f", user.Balance)
+			}
+			cancel()
+		}
+		s.telegramNotify.NotifyRecharge(RechargeNotifyInput{
+			Email:           o.UserEmail,
+			PayAmountCNY:    o.PayAmount,
+			CreditedBalance: o.Amount,
+			CurrentBalance:  currentBalance,
+			Channel:         o.PaymentType,
+			OrderID:         o.ID,
+			OrderType:       o.OrderType,
+		})
+	}
+	if s.notificationEmailService == nil {
 		return
 	}
 	go func() {

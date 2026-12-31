@@ -110,6 +110,7 @@ func (h *PaymentWebhookHandler) handleNotify(c *gin.Context, providerKey string)
 			truncatedBody = truncatedBody[:webhookLogTruncateLen] + "...(truncated)"
 		}
 		slog.Error("[Payment Webhook] verify failed", "provider", providerKey, "error", err, "method", c.Request.Method, "bodyLen", len(rawBody))
+		h.paymentService.NotifyCallbackAnomaly(providerKey, outTradeNo, "验签失败")
 		slog.Debug("[Payment Webhook] verify failed body", "provider", providerKey, "rawBody", truncatedBody)
 		c.String(http.StatusBadRequest, "verify failed")
 		return
@@ -125,6 +126,7 @@ func (h *PaymentWebhookHandler) handleNotify(c *gin.Context, providerKey string)
 
 	if err := h.paymentService.ConfirmNotificationUpstream(c.Request.Context(), verifiedProvider, notification); err != nil {
 		slog.Error("[Payment Webhook] upstream confirmation failed", "provider", resolvedProviderKey, "outTradeNo", notification.OrderID, "tradeNo", notification.TradeNo, "error", err)
+		h.paymentService.NotifyCallbackAnomaly(resolvedProviderKey, notification.OrderID, "上游确认失败")
 		c.String(http.StatusBadGateway, "confirm failed")
 		return
 	}
@@ -145,6 +147,7 @@ func (h *PaymentWebhookHandler) handleNotify(c *gin.Context, providerKey string)
 			return
 		}
 		slog.Error("[Payment Webhook] handle notification failed", "provider", resolvedProviderKey, "error", err)
+		h.paymentService.NotifyCallbackAnomaly(resolvedProviderKey, notification.OrderID, "入账处理失败")
 		c.String(http.StatusInternalServerError, "handle failed")
 		return
 	}

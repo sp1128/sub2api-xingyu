@@ -139,6 +139,16 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/auth/bridge',
+    name: 'BridgeCallback',
+    component: () => import('@/views/auth/BridgeCallbackView.vue'),
+    meta: {
+      requiresAuth: false,
+      title: 'Bridge Login',
+      titleKey: 'auth.bridge.callbackTitle'
+    }
+  },
+  {
     path: '/forgot-password',
     name: 'ForgotPassword',
     component: () => import('@/views/auth/ForgotPasswordView.vue'),
@@ -781,6 +791,7 @@ const BACKEND_MODE_CALLBACK_PATHS = [
   '/auth/dingtalk/callback',
   '/auth/dingtalk/email-completion',
   '/auth/oidc/callback',
+  '/auth/bridge',
   '/auth/wechat/callback',
   '/auth/wechat/payment/callback',
 ]
