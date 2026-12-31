@@ -147,6 +147,8 @@ const STATUS_REFRESH_INTERVAL_MS = 2000
 const STATUS_REFRESH_MAX_ATTEMPTS = 15
 
 let statusRefreshTimer: ReturnType<typeof setTimeout> | null = null
+let closeTimer: ReturnType<typeof setTimeout> | null = null
+let closeScheduled = false
 let disposed = false
 let fulfillmentRefreshStarted = false
 let restoredOrderId: number | undefined
@@ -209,6 +211,30 @@ function setResolvedOrder(nextOrder: ResolvedOrder | null): void {
     currency.value = normalizePaymentCurrency(nextOrder.currency)
   }
   refreshAfterFulfillment(nextOrder)
+  if (nextOrder && isSuccessStatus(nextOrder.status)) {
+    scheduleClose()
+  }
+}
+
+// When this page is the payment popup's return_url landing (window.opener
+// set), show the success state briefly and close ourselves, mirroring
+// StripePaymentView.scheduleClose. The parent page polls independently and
+// navigates to its own result view, so leaving this popup open only strands
+// a duplicate success page. Without an opener the user navigated here
+// directly and the page must stay.
+const RESULT_AUTO_CLOSE_DELAY_MS = 1800
+
+function scheduleClose(): void {
+  if (disposed || closeScheduled || typeof window === 'undefined' || !window.opener) {
+    return
+  }
+  closeScheduled = true
+  closeTimer = setTimeout(() => {
+    closeTimer = null
+    if (!disposed) {
+      window.close()
+    }
+  }, RESULT_AUTO_CLOSE_DELAY_MS)
 }
 
 function refreshAfterFulfillment(nextOrder: ResolvedOrder | null): void {
@@ -497,5 +523,9 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   disposed = true
   clearStatusRefreshTimer()
+  if (closeTimer !== null) {
+    clearTimeout(closeTimer)
+    closeTimer = null
+  }
 })
 </script>

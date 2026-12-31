@@ -6,6 +6,7 @@ import {
   isBuiltInWxpayMethod,
   parseEasyPayCustomMethods,
   serializeEasyPayCustomMethods,
+  supportsActiveOrderVerify,
 } from '@/components/payment/providerConfig'
 
 function findField(providerKey: string, key: string) {
@@ -91,5 +92,23 @@ describe('built-in payment method helpers', () => {
     expect(isBuiltInWxpayMethod('wxpay')).toBe(true)
     expect(isBuiltInWxpayMethod('wxpay_direct')).toBe(true)
     expect(isBuiltInWxpayMethod('card_wxpay')).toBe(false)
+  })
+})
+
+describe('supportsActiveOrderVerify', () => {
+  it('verifies built-in and EasyPay custom methods alike', () => {
+    expect(supportsActiveOrderVerify('alipay')).toBe(true)
+    expect(supportsActiveOrderVerify('wxpay')).toBe(true)
+    // Custom EasyPay type (upstream alipay): a lost notify callback is
+    // recovered only by the active act=order query behind /orders/verify.
+    expect(supportsActiveOrderVerify('yc_alipay')).toBe(true)
+    expect(supportsActiveOrderVerify('ty_wxpay')).toBe(true)
+  })
+
+  it('excludes hosted SDK flows and empty types', () => {
+    expect(supportsActiveOrderVerify('stripe')).toBe(false)
+    expect(supportsActiveOrderVerify('airwallex')).toBe(false)
+    expect(supportsActiveOrderVerify('')).toBe(false)
+    expect(supportsActiveOrderVerify('  ')).toBe(false)
   })
 })

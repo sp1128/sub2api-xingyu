@@ -58,6 +58,22 @@ export function isBuiltInWxpayMethod(type: string): boolean {
   return type === 'wxpay' || type === 'wxpay_direct'
 }
 
+/**
+ * Whether the parent page should actively verify a stuck PENDING order via
+ * POST /payment/orders/verify (backend QueryOrder) while polling.
+ *
+ * EasyPay custom methods (e.g. `yc_alipay`, whose upstream type is alipay)
+ * must verify too: their notify callback can be lost entirely, and the
+ * classic MD5 act=order query is the only recovery path. Gating this on the
+ * built-in alipay/wxpay names silently excluded every custom method.
+ * Stripe/Airwallex run their own hosted confirm + webhook flow and are
+ * excluded; everything else (built-in and custom alike) verifies.
+ */
+export function supportsActiveOrderVerify(type: string): boolean {
+  const normalized = type.trim().toLowerCase()
+  return normalized !== '' && normalized !== 'stripe' && normalized !== 'airwallex'
+}
+
 /** Payment mode constants */
 export const PAYMENT_MODE_QRCODE = 'qrcode'
 export const PAYMENT_MODE_POPUP = 'popup'

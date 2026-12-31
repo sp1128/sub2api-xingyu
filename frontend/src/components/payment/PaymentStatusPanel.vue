@@ -229,7 +229,7 @@ import { usePaymentStore } from '@/stores/payment'
 import { useAppStore } from '@/stores'
 import { paymentAPI } from '@/api/payment'
 import { extractI18nErrorMessage } from '@/utils/apiError'
-import { getPaymentPopupFeatures, isBuiltInAlipayMethod, isBuiltInWxpayMethod } from '@/components/payment/providerConfig'
+import { getPaymentPopupFeatures, isBuiltInAlipayMethod, isBuiltInWxpayMethod, supportsActiveOrderVerify } from '@/components/payment/providerConfig'
 import { currencySymbol, formatPaymentAmount, normalizePaymentCurrency } from '@/components/payment/currency'
 import type { PaymentOrder } from '@/types/payment'
 import Icon from '@/components/icons/Icon.vue'
@@ -259,7 +259,15 @@ const props = defineProps<{
 
 type PaymentOutcome = 'success' | 'cancelled' | 'expired'
 
-const emit = defineEmits<{ done: []; success: []; settled: [outcome: PaymentOutcome] }>()
+const emit = defineEmits<{
+  done: []
+  success: []
+  settled: [outcome: PaymentOutcome]
+  // Reports the (re)opened popup so the parent keeps a live reference it
+  // can close on success/settlement; null when the popup was blocked and
+  // the panel fell back to a same-tab redirect.
+  'popup-opened': [popup: Window | null]
+}>()
 
 const i18n = useI18n()
 const { t } = i18n
@@ -294,7 +302,11 @@ let lastVerifyAt = 0
 let alipayLauncher: AlipayDeepLinkLauncher | null = null
 
 const VERIFY_RETRY_INTERVAL_MS = 15000
-const VERIFY_RETRY_MAX_ATTEMPTS = 6
+// 40 × 15s ≈ 10 minutes of active upstream checks. The old cap of 6 was
+// exhausted ~75s after order creation — often before the user finished
+// paying in the popup — so a lost notify callback after that point was
+// never recovered by verify.
+const VERIFY_RETRY_MAX_ATTEMPTS = 40
 
 const isAlipay = computed(() => isBuiltInAlipayMethod(props.paymentType))
 const isWxpay = computed(() => isBuiltInWxpayMethod(props.paymentType))
@@ -352,8 +364,11 @@ function reopenPopup() {
   if (props.payUrl) {
     const win = window.open(props.payUrl, 'paymentPopup', getPaymentPopupFeatures())
     if (!win || win.closed) {
+      emit('popup-opened', null)
       window.location.href = props.payUrl
+      return
     }
+    emit('popup-opened', win)
   }
 }
 
@@ -398,7 +413,9 @@ function saveQRCode() {
 }
 
 async function tryRecoverPendingOrder(order: PaymentOrder): Promise<PaymentOrder> {
-  if (!isWxpay.value && !isAlipay.value) return order
+  // Custom EasyPay methods (e.g. yc_alipay) are neither built-in alipay nor
+  // wxpay, but their lost notify callback is exactly what verify recovers.
+  if (!supportsActiveOrderVerify(props.paymentType)) return order
   const outTradeNo = String(order.out_trade_no || '').trim()
   if (!outTradeNo) return order
   const normalizedStatus = String(order.status || '').trim().toUpperCase()
