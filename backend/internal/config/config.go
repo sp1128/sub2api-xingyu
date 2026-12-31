@@ -110,8 +110,9 @@ type Config struct {
 	BatchImage              BatchImageConfig              `mapstructure:"batch_image"`
 	ImageStorage            ImageStorageConfig            `mapstructure:"image_storage"`
 	Plugins                 PluginConfig                  `mapstructure:"plugins"`
-	// XingyuBridge 是星屿机场（Xboard 商城）SSO 票据兑换登录配置。
-	// 环境变量：XINGYU_API_SSO_SECRET / XINGYU_BRIDGE_ISSUER / XINGYU_BRIDGE_AUDIENCE。
+	// XingyuBridge 是星屿机场（Xboard 商城）SSO 票据兑换 + 同密码登录配置。
+	// 环境变量：XINGYU_API_SSO_SECRET / XINGYU_BRIDGE_ISSUER / XINGYU_BRIDGE_AUDIENCE /
+	// XINGYU_STORE_VERIFY_URL / XINGYU_API_PASSWORD_VERIFY_SECRET。
 	XingyuBridge XingyuBridgeConfig `mapstructure:"xingyu_bridge"`
 	// XingyuTG 是管理员 Telegram 直发通知配置。
 	// 环境变量：XINGYU_TG_BOT_TOKEN / XINGYU_TG_ADMIN_CHAT_ID /
@@ -1852,6 +1853,12 @@ type XingyuBridgeConfig struct {
 	APISecret string `mapstructure:"api_sso_secret"`
 	Issuer    string `mapstructure:"issuer"`
 	Audience  string `mapstructure:"audience"`
+	// StoreVerifyURL 商城内部密码验证接口完整 URL（同邮箱同密码登录）。
+	// 与 PasswordVerifySecret 任一为空时同密码互通关闭，纯本地登录。
+	StoreVerifyURL string `mapstructure:"store_verify_url"`
+	// PasswordVerifySecret 验证接口 HMAC 签名密钥（独立于 SSO 票据密钥，
+	// 与商城侧 XINGYU_API_PASSWORD_VERIFY_SECRET 同名同值）。
+	PasswordVerifySecret string `mapstructure:"password_verify_secret"`
 }
 
 // XingyuTGConfig 管理员 Telegram 直发通知配置。
@@ -2889,11 +2896,15 @@ func setEnvReachableDefaults() {
 	viper.SetDefault("xingyu_bridge.api_sso_secret", "")
 	viper.SetDefault("xingyu_bridge.issuer", "xingyu350.com")
 	viper.SetDefault("xingyu_bridge.audience", "api.xingyu350.com")
+	viper.SetDefault("xingyu_bridge.store_verify_url", "")
+	viper.SetDefault("xingyu_bridge.password_verify_secret", "")
 	viper.SetDefault("xingyu_tg.bot_token", "")
 	viper.SetDefault("xingyu_tg.admin_chat_id", "")
 	viper.SetDefault("xingyu_tg.large_recharge_cny", 100.0)
 	viper.SetDefault("xingyu_tg.api_base", "https://api.telegram.org")
 	_ = viper.BindEnv("xingyu_bridge.api_sso_secret", "XINGYU_API_SSO_SECRET")
+	_ = viper.BindEnv("xingyu_bridge.store_verify_url", "XINGYU_STORE_VERIFY_URL")
+	_ = viper.BindEnv("xingyu_bridge.password_verify_secret", "XINGYU_API_PASSWORD_VERIFY_SECRET")
 
 	// server.trusted_proxies and security.forwarded_client_ip_headers are the
 	// other exception: load() distinguishes explicit configuration from absence

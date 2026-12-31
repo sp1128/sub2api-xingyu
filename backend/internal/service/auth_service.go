@@ -11,6 +11,7 @@ import (
 	"net/mail"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	dbent "github.com/Wei-Shaw/sub2api/ent"
@@ -91,6 +92,10 @@ type AuthService struct {
 	bridgeNonceStore BridgeNonceStore
 	// telegramNotify 管理员 TG 通知（注册/互通建号）；nil 或未配置时静默跳过。
 	telegramNotify *TelegramNotifyService
+	// storeVerifier 商城同密码验证客户端；nil 时按配置惰性构造，未配置功能关闭。
+	storeVerifier       StorePasswordVerifier
+	passwordLimiterOnce sync.Once
+	passwordFailLimiter *passwordBridgeLimiter
 }
 
 type CaptchaProof struct {
@@ -548,35 +553,77 @@ func (s *AuthService) IsEmailVerifyEnabled(ctx context.Context) bool {
 	return s.settingService.IsEmailVerifyEnabled(ctx)
 }
 
-// Login 用户登录，返回JWT token
+// Login 用户登录，返回JWT token。
+//
+// 同邮箱同密码互通（第二期，配置 XINGYU_STORE_VERIFY_URL +
+// XINGYU_API_PASSWORD_VERIFY_SECRET 后启用，见 auth_password_bridge.go）：
+//   - 本地无用户：调商城验证，成功自动建号/绑身份；
+//   - 本地用户已绑 xingyu-store 身份：商城优先（封禁/改密即时生效），
+//     商城不可达时本地 bcrypt 兜底；
+//   - 本地用户未绑身份：本地先验，失败再调商城认领并刷新本地哈希；
+//   - 管理员/合成邮箱/保留邮箱不走互通。未配置时纯本地登录（原行为）。
 func (s *AuthService) Login(ctx context.Context, email, password string) (string, *User, error) {
-	// 查找用户
+	email = strings.ToLower(strings.TrimSpace(email))
 	user, err := s.userRepo.GetByEmail(ctx, email)
-	if err != nil {
-		if errors.Is(err, ErrUserNotFound) {
-			return "", nil, ErrInvalidCredentials
-		}
-		// 记录数据库错误但不暴露给用户
+	if err != nil && !errors.Is(err, ErrUserNotFound) {
 		logger.LegacyPrintf("service.auth", "[Auth] Database error during login: %v", err)
 		return "", nil, ErrServiceUnavailable
 	}
+	localExists := err == nil
 
-	// 验证密码
-	if !s.CheckPassword(password, user.PasswordHash) {
+	verifier := s.storeVerifierOrNil()
+	bridgeEligible := verifier != nil && !isReservedEmail(email) &&
+		!strings.HasSuffix(email, "@sub2api.local") &&
+		!(localExists && user.IsAdmin())
+
+	if bridgeEligible && (!localExists || s.hasBridgeIdentity(ctx, user.ID)) {
+		// 商城优先：无本地用户（建号）或已绑身份（权威源）。
+		storeUser, storeErr := s.loginViaStore(ctx, verifier, email, password)
+		if storeErr == nil {
+			return s.issueLoginToken(ctx, storeUser)
+		}
+		if !errors.Is(storeErr, errStoreUnavailable) {
+			return "", nil, storeErr
+		}
+		if !localExists {
+			// 商城不可达且本地无号：无兜底，统一拒绝（不泄露存在性）。
+			return "", nil, ErrInvalidCredentials
+		}
+		// 商城不可达 → 落到本地兜底。
+	} else if localExists && s.CheckPassword(password, user.PasswordHash) {
+		if !user.IsActive() {
+			return "", nil, ErrUserNotActive
+		}
+		return s.issueLoginToken(ctx, user)
+	} else if bridgeEligible && localExists {
+		// 本地未绑身份且本地密码不对：商城认领（成功刷新本地哈希）。
+		storeUser, storeErr := s.loginViaStore(ctx, verifier, email, password)
+		if storeErr == nil {
+			return s.issueLoginToken(ctx, storeUser)
+		}
 		return "", nil, ErrInvalidCredentials
 	}
 
-	// 检查用户状态
+	if !localExists {
+		return "", nil, ErrInvalidCredentials
+	}
+	if !s.CheckPassword(password, user.PasswordHash) {
+		return "", nil, ErrInvalidCredentials
+	}
 	if !user.IsActive() {
 		return "", nil, ErrUserNotActive
 	}
+	return s.issueLoginToken(ctx, user)
+}
 
-	// 生成JWT token
+func (s *AuthService) issueLoginToken(ctx context.Context, user *User) (string, *User, error) {
+	if !user.IsActive() {
+		return "", nil, ErrUserNotActive
+	}
 	token, err := s.GenerateToken(ctx, user)
 	if err != nil {
 		return "", nil, fmt.Errorf("generate token: %w", err)
 	}
-
 	return token, user, nil
 }
 

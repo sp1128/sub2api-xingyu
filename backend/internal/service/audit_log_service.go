@@ -140,14 +140,31 @@ func (s *AuditLogService) runWriter() {
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		inserted, err := s.repo.BatchInsert(ctx, batch)
-		cancel()
 		if err != nil {
-			atomic.AddUint64(&s.writeFailed, uint64(len(batch)))
-			_, _ = fmt.Fprintf(os.Stderr, "time=%s level=WARN msg=\"audit log flush failed\" err=%v batch=%d\n",
-				time.Now().Format(time.RFC3339Nano), err, len(batch))
+			// 批量 COPY 任一行失败整批回滚（如序列落后 duplicate key）：
+			// 逐行重试兜底，避免整批审计记录丢失；仍失败的才计数告警。
+			var rowInserted int64
+			var lastErr error
+			for _, entry := range batch {
+				if entry == nil {
+					continue
+				}
+				if insertErr := s.repo.Insert(ctx, entry); insertErr != nil {
+					lastErr = insertErr
+					atomic.AddUint64(&s.writeFailed, 1)
+				} else {
+					rowInserted++
+				}
+			}
+			atomic.AddUint64(&s.writtenCount, uint64(rowInserted))
+			if lastErr != nil {
+				_, _ = fmt.Fprintf(os.Stderr, "time=%s level=WARN msg=\"audit log flush failed\" err=%v batch=%d recovered=%d\n",
+					time.Now().Format(time.RFC3339Nano), lastErr, len(batch), rowInserted)
+			}
 		} else {
 			atomic.AddUint64(&s.writtenCount, uint64(inserted))
 		}
+		cancel()
 		batch = batch[:0]
 	}
 

@@ -6,12 +6,13 @@ on:
       - feat/epayv2
       - feat/account-bridge
       - feat/v0.2.34-bridge
+      - feat/password-bridge
   workflow_dispatch:
     inputs:
       image_tag:
         description: GHCR image tag to build
         required: true
-        default: v0.2.34-bridge.2
+        default: v0.2.34-bridge.3
         type: string
 
 permissions:
@@ -47,6 +48,8 @@ jobs:
             tag="v0.2.33-bridge.2"
           elif [ "$REF_NAME" = "feat/v0.2.34-bridge" ]; then
             tag="v0.2.34-bridge.2"
+          elif [ "$REF_NAME" = "feat/password-bridge" ]; then
+            tag="v0.2.34-bridge.3"
           else
             echo "Unsupported branch: $REF_NAME" >&2
             exit 1

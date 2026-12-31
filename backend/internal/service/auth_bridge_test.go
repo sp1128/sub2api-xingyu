@@ -62,6 +62,13 @@ func (r *bridgeUserRepoStub) Create(_ context.Context, user *User) error {
 	return nil
 }
 
+func (r *bridgeUserRepoStub) Update(_ context.Context, user *User, _ UserUpdateFields) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.byMail[strings.ToLower(user.Email)] = user
+	return nil
+}
+
 type bridgeNonceStub struct {
 	mu   sync.Mutex
 	used map[string]bool
