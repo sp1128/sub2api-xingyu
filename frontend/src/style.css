@@ -20,6 +20,7 @@
     --theme-divider: rgba(119, 183, 178, 0.17);
     --theme-glass: rgba(255, 255, 255, 0.78);
     --theme-glass-strong: rgba(255, 255, 255, 0.92);
+    --theme-menu: #ffffff;
     --theme-card: rgba(255, 255, 255, 0.82);
     --theme-card-border: rgba(255, 255, 255, 0.94);
     --theme-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.95);
@@ -47,6 +48,7 @@
     --theme-divider: rgba(108, 182, 198, 0.13);
     --theme-glass: rgba(10, 31, 47, 0.82);
     --theme-glass-strong: rgba(12, 34, 51, 0.96);
+    --theme-menu: #0d2438;
     --theme-card: rgba(14, 39, 57, 0.79);
     --theme-card-border: rgba(102, 185, 196, 0.17);
     --theme-glass-highlight: inset 0 1px 0 rgba(151, 226, 236, 0.055);
@@ -462,12 +464,12 @@
   /* ============ 下拉菜单 ============ */
   .dropdown {
     @apply absolute z-50;
-    @apply rounded-2xl border backdrop-blur-2xl backdrop-saturate-150;
+    @apply rounded-2xl border;
     @apply py-1.5;
     @apply origin-top-right animate-scale-in;
-    background-color: var(--theme-glass-strong);
+    background-color: var(--theme-menu);
     border-color: var(--theme-border);
-    box-shadow: var(--theme-glass-highlight), var(--theme-shadow-floating);
+    box-shadow: var(--theme-glass-highlight), var(--theme-shadow-floating), 0 8px 24px rgba(0,0,0,0.10);
   }
 
   .dropdown-item {
