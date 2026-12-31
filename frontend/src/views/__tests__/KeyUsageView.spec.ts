@@ -93,7 +93,7 @@ vi.mock('@/stores', () => ({
     get cachedPublicSettings() {
       return appStoreState.cachedPublicSettings
     },
-    siteName: 'Sub2API',
+    siteName: '星屿 API',
     siteLogo: '',
     docUrl: '',
     publicSettingsLoaded: true,

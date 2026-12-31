@@ -383,7 +383,7 @@ const baseSettingsResponse = {
   default_balance: 0,
   default_concurrency: 1,
   default_subscriptions: [],
-  site_name: "Sub2API",
+  site_name: "星屿 API",
   site_logo: "",
   site_subtitle: "",
   api_base_url: "",

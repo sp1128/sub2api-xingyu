@@ -1,4 +1,5 @@
 <template>
+  <template v-if="false">
   <a
     class="inline-flex max-w-full shrink-0 items-center gap-1 truncate text-xs font-normal text-primary-600 transition-colors hover:underline focus:outline-none focus:ring-2 focus:ring-primary-400 focus:ring-offset-2 dark:text-primary-400 dark:focus:ring-offset-dark-800"
     href="https://sub2api.io/proxyip"
@@ -8,6 +9,7 @@
     <span class="truncate">{{ t('admin.proxies.ad.inline') }}</span>
     <Icon name="externalLink" size="xs" />
   </a>
+  </template>
 </template>
 
 <script setup lang="ts">

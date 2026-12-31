@@ -1,4 +1,6 @@
 {
+  "name": "星屿 API",
+  "short_name": "星屿 API",
   "scope": "/",
   "display": "standalone"
 }

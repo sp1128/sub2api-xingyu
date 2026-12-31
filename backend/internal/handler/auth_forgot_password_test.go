@@ -203,7 +203,7 @@ func newForgotPasswordTestHandler(t *testing.T, settingValues map[string]string)
 	values := map[string]string{
 		service.SettingKeyEmailVerifyEnabled:   "true",
 		service.SettingKeyPasswordResetEnabled: "true",
-		service.SettingKeySiteName:             "Sub2API",
+		service.SettingKeySiteName:             "星屿 API",
 		service.SettingKeySMTPHost:             smtpHost,
 		service.SettingKeySMTPPort:             strconv.Itoa(smtpPort),
 		service.SettingKeySMTPUsername:         "smtp-user",
