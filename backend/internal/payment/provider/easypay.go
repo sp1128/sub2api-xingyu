@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/hmac"
 	"crypto/md5"
+	"crypto/rsa"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -41,6 +42,9 @@ type EasyPay struct {
 	instanceID string
 	config     map[string]string
 	httpClient *http.Client
+	// RSA mode (signMode=rsa, EPayV2) parsed keys; nil in MD5 mode.
+	rsaPrivateKey        *rsa.PrivateKey
+	rsaPlatformPublicKey *rsa.PublicKey
 }
 
 type easyPayCustomMethod struct {
@@ -52,25 +56,56 @@ type easyPayCustomMethod struct {
 // NewEasyPay creates a new EasyPay provider.
 // config keys: pid, pkey, apiBase, notifyUrl, returnUrl, cid, cidAlipay, cidWxpay,
 // refundSuccessCode (0 or 1; defaults to 1).
+// signMode=rsa selects EPayV2: pkey must be empty and privateKey /
+// platformPublicKey (PEM or bare base64) are required and parsed eagerly so
+// bad keys fail at config-save time, not at checkout.
 func NewEasyPay(instanceID string, config map[string]string) (*EasyPay, error) {
-	for _, k := range []string{"pid", "pkey", "apiBase", "notifyUrl", "returnUrl"} {
-		if strings.TrimSpace(config[k]) == "" {
-			return nil, fmt.Errorf("easypay config missing required key: %s", k)
-		}
-	}
 	cfg := make(map[string]string, len(config))
 	for k, v := range config {
 		cfg[k] = v
+	}
+	mode := strings.ToLower(strings.TrimSpace(cfg["signMode"]))
+	if mode == "" {
+		mode = signModeMD5
+	}
+	if mode != signModeMD5 && mode != signModeRSA {
+		return nil, fmt.Errorf("easypay signMode must be md5 or rsa")
+	}
+	cfg["signMode"] = mode
+	required := []string{"pid", "pkey", "apiBase", "notifyUrl", "returnUrl"}
+	if mode == signModeRSA {
+		if strings.TrimSpace(cfg["pkey"]) != "" {
+			return nil, fmt.Errorf("easypay signMode=rsa must not set pkey")
+		}
+		required = []string{"pid", "apiBase", "notifyUrl", "returnUrl", "privateKey", "platformPublicKey"}
+	}
+	for _, k := range required {
+		if strings.TrimSpace(cfg[k]) == "" {
+			return nil, fmt.Errorf("easypay config missing required key: %s", k)
+		}
 	}
 	if code := strings.TrimSpace(cfg["refundSuccessCode"]); code != "" && code != "0" && code != "1" {
 		return nil, fmt.Errorf("easypay refundSuccessCode must be 0 or 1")
 	}
 	cfg["apiBase"] = normalizeEasyPayAPIBase(cfg["apiBase"])
-	return &EasyPay{
+	provider := &EasyPay{
 		instanceID: instanceID,
 		config:     cfg,
 		httpClient: &http.Client{Timeout: easypayHTTPTimeout},
-	}, nil
+	}
+	if mode == signModeRSA {
+		priv, err := parseRSAPrivateKey(cfg["privateKey"])
+		if err != nil {
+			return nil, err
+		}
+		pub, err := parseRSAPublicKey(cfg["platformPublicKey"])
+		if err != nil {
+			return nil, err
+		}
+		provider.rsaPrivateKey = priv
+		provider.rsaPlatformPublicKey = pub
+	}
+	return provider, nil
 }
 
 func normalizeEasyPayAPIBase(apiBase string) string {
@@ -91,7 +126,7 @@ func normalizeEasyPayAPIBase(apiBase string) string {
 func trimEasyPayEndpointPath(path string) string {
 	path = strings.TrimRight(strings.TrimSpace(path), "/")
 	lower := strings.ToLower(path)
-	for _, endpoint := range []string{"/submit.php", "/mapi.php", "/api.php"} {
+	for _, endpoint := range []string{"/submit.php", "/mapi.php", "/api.php", "/api/pay/submit"} {
 		if strings.HasSuffix(lower, endpoint) {
 			return strings.TrimRight(path[:len(path)-len(endpoint)], "/")
 		}
@@ -130,6 +165,9 @@ func (e *EasyPay) MerchantIdentityMetadata() map[string]string {
 }
 
 func (e *EasyPay) CreatePayment(ctx context.Context, req payment.CreatePaymentRequest) (*payment.CreatePaymentResponse, error) {
+	if e.isRSAMode() {
+		return e.createEPayV2RedirectPayment(req)
+	}
 	// Payment mode determined by instance config, not payment type.
 	// "popup" → hosted page (submit.php); "qrcode"/default → API call (mapi.php).
 	mode := e.config["paymentMode"]
@@ -308,6 +346,12 @@ func (e *EasyPay) upstreamPaymentType(paymentType string) string {
 }
 
 func (e *EasyPay) QueryOrder(ctx context.Context, tradeNo string) (*payment.QueryOrderResponse, error) {
+	if e.isRSAMode() {
+		// EPayV2 has no order-query API; fulfillment relies on the
+		// RSA-verified callback. Callers treat this as queryFailed and
+		// never cancel the order on it.
+		return nil, fmt.Errorf("epayv2 query order unsupported")
+	}
 	result, err := e.queryOrder(ctx, tradeNo)
 	if err != nil {
 		return nil, err
@@ -415,6 +459,12 @@ func (e *EasyPay) queryOrder(ctx context.Context, outTradeNo string) (*easyPayQu
 // own order state (paid, amount, trade_no). The query is sent to this
 // instance's own apiBase with its own credentials.
 func (e *EasyPay) ConfirmNotification(ctx context.Context, n *payment.PaymentNotification) error {
+	if e.isRSAMode() {
+		// No upstream query in EPayV2; RSA verification, pid binding,
+		// amount checks and the fulfillment state machine are the guard,
+		// matching the store plugin's production behavior.
+		return nil
+	}
 	if n == nil || n.Status != payment.NotificationStatusSuccess {
 		return nil
 	}
@@ -466,6 +516,9 @@ func pickEasyPayJSON(top, nested json.RawMessage) json.RawMessage {
 }
 
 func (e *EasyPay) VerifyNotification(_ context.Context, rawBody string, _ map[string]string) (*payment.PaymentNotification, error) {
+	if e.isRSAMode() {
+		return e.verifyEPayV2Notification(rawBody)
+	}
 	values, err := url.ParseQuery(rawBody)
 	if err != nil {
 		return nil, fmt.Errorf("parse notify: %w", err)
@@ -510,6 +563,9 @@ func (e *EasyPay) VerifyNotification(_ context.Context, rawBody string, _ map[st
 }
 
 func (e *EasyPay) Refund(ctx context.Context, req payment.RefundRequest) (*payment.RefundResponse, error) {
+	if e.isRSAMode() {
+		return nil, fmt.Errorf("epayv2 refund unsupported")
+	}
 	// Compatible gateways disagree on refund codes. Keep the existing default
 	// unless this instance explicitly selects a zero-success refund protocol.
 	successCode := easypayCodeSuccess

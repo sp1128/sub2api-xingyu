@@ -127,7 +127,15 @@ export const PROVIDER_CALLBACK_PATHS: Record<string, CallbackPaths> = {
 export const PROVIDER_CONFIG_FIELDS: Record<string, ConfigFieldDef[]> = {
   easypay: [
     { key: 'pid', label: 'PID', sensitive: false },
+    {
+      key: 'signMode', label: '', sensitive: false, defaultValue: 'md5',
+      hintKey: 'admin.settings.payment.field_signModeHint',
+      options: [{ value: 'md5', label: 'MD5' }, { value: 'rsa', label: 'RSA (EPayV2)' }],
+    },
     { key: 'pkey', label: 'PKey', sensitive: true },
+    // RSA mode only; backend enforces per-mode requirements.
+    { key: 'privateKey', label: '', sensitive: true, optional: true },
+    { key: 'platformPublicKey', label: '', sensitive: true, optional: true },
     { key: 'apiBase', label: '', sensitive: false },
     {
       key: 'refundSuccessCode', label: '', sensitive: false, defaultValue: '1',

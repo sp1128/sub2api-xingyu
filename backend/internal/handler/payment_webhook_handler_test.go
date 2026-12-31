@@ -167,6 +167,18 @@ func TestExtractOutTradeNo(t *testing.T) {
 			want:        "sub2_456",
 		},
 		{
+			name:        "easypay epayv2 attempt suffix stripped",
+			providerKey: "easypay",
+			rawBody:     "out_trade_no=sub2_20261225AbCd1234-17666328001234&trade_status=TRADE_SUCCESS",
+			want:        "sub2_20261225AbCd1234",
+		},
+		{
+			name:        "alipay suffix not stripped",
+			providerKey: "alipay",
+			rawBody:     "out_trade_no=sub2_20261225AbCd1234-17666328001234",
+			want:        "sub2_20261225AbCd1234-17666328001234",
+		},
+		{
 			name:        "unknown provider",
 			providerKey: "wxpay",
 			rawBody:     "{}",

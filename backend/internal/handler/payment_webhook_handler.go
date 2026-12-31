@@ -159,7 +159,15 @@ func extractOutTradeNo(rawBody, providerKey string) string {
 	case payment.TypeEasyPay, payment.TypeAlipay:
 		values, err := url.ParseQuery(rawBody)
 		if err == nil {
-			return values.Get("out_trade_no")
+			outTradeNo := values.Get("out_trade_no")
+			if providerKey == payment.TypeEasyPay {
+				// EPayV2 (signMode=rsa) appends a per-attempt
+				// "-{unix}{rand4}" suffix; strip it so the order
+				// lookup finds the sub2_ order. MD5 ids have no
+				// "-" and are unaffected.
+				outTradeNo = stripEasyPayAttemptSuffix(outTradeNo)
+			}
+			return outTradeNo
 		}
 	case payment.TypeAirwallex:
 		var payload struct {
@@ -224,4 +232,15 @@ func writeSuccessResponse(c *gin.Context, providerKey string) {
 	default:
 		c.String(http.StatusOK, "success")
 	}
+}
+
+// stripEasyPayAttemptSuffix removes a trailing "-"+digits segment.
+func stripEasyPayAttemptSuffix(outTradeNo string) string {
+	if idx := strings.LastIndex(outTradeNo, "-"); idx > 0 {
+		suffix := outTradeNo[idx+1:]
+		if suffix != "" && strings.Trim(suffix, "0123456789") == "" {
+			return outTradeNo[:idx]
+		}
+	}
+	return outTradeNo
 }

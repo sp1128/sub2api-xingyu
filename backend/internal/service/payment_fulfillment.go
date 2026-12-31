@@ -138,7 +138,7 @@ func (s *PaymentService) confirmPayment(ctx context.Context, oid int64, tradeNo 
 		})
 		return fmt.Errorf("invalid paid amount from provider: %v", paid)
 	}
-	if paymentAmountDiffExceedsTolerance(paid, o.PayAmount, PaymentOrderCurrency(o)) {
+	if paymentAmountMismatch(paid, o.PayAmount, PaymentOrderCurrency(o), metadata["sign_mode"] == "rsa") {
 		s.writeAuditLog(ctx, o.ID, "PAYMENT_AMOUNT_MISMATCH", pk, map[string]any{"expected": o.PayAmount, "paid": paid, "tradeNo": tradeNo})
 		return fmt.Errorf("amount mismatch: expected %s, got %s", strconv.FormatFloat(o.PayAmount, 'f', -1, 64), strconv.FormatFloat(paid, 'f', -1, 64))
 	}
@@ -161,6 +161,18 @@ func paymentAmountDiffExceedsTolerance(actual, expected float64, currency string
 		Sub(decimal.NewFromFloat(expected)).
 		Abs().
 		GreaterThan(paymentAmountToleranceDecimalForCurrency(currency))
+}
+
+// paymentAmountMismatch reports whether the paid amount is unacceptable.
+// allowOverpay (EPayV2 RSA mode) tolerates paid > expected because the
+// gateway may add its fee on top and report the fee-inclusive amount in the
+// callback; underpayment beyond tolerance is always rejected. Crediting is
+// based on the order amount, never on the paid amount.
+func paymentAmountMismatch(paid, expected float64, currency string, allowOverpay bool) bool {
+	if allowOverpay {
+		return paymentAmountExceedsByMoreThanTolerance(expected, paid, currency)
+	}
+	return paymentAmountDiffExceedsTolerance(paid, expected, currency)
 }
 
 func paymentAmountExceedsByMoreThanTolerance(amount, limit float64, currency string) bool {
