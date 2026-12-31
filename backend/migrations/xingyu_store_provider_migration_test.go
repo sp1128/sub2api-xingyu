@@ -11,7 +11,7 @@ import (
 // check constraint 白名单内，SSO 自动建号后身份绑定失败。
 // 255 必须幂等放宽五处约束且保留全部存量取值。
 func TestMigration255AllowsXingyuStoreProviderType(t *testing.T) {
-	content, err := FS.ReadFile("255_add_xingyu_store_provider_type.sql")
+	content, err := FS.ReadFile("256_add_xingyu_store_provider_type.sql")
 	require.NoError(t, err)
 	sql := string(content)
 

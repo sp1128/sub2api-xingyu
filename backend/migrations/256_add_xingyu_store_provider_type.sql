@@ -5,6 +5,9 @@
 -- 不改存量数据；回滚到旧镜像时约束保持放宽，旧代码读 xingyu-store 行不报错
 -- （ent 读取不跑 validator），仅旧代码无法新建该类型绑定。
 -- 与 migrations 135/136/140 保持五处约束口径一致。
+-- 编号说明：本迁移在 v0.2.33-bridge.2 中为 255，生产已应用；升级 v0.2.34 时
+-- 上游占用 255（ops_alert_silences），故顺延 256。运行器按文件名记录，256 会在
+-- 生产重跑一次，本文件幂等（DROP IF EXISTS 后重加同约束），重跑无副作用。
 
 ALTER TABLE users
     DROP CONSTRAINT IF EXISTS users_signup_source_check;
