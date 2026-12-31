@@ -12,7 +12,7 @@
     color-scheme: light;
     --theme-text: #0c203e;
     --theme-text-secondary: #36536a;
-    --theme-text-muted: #587386;
+    --theme-text-muted: #496579;
     --theme-primary: #008e99;
     --theme-primary-bright: #13cbb7;
     --theme-accent: #d9af5f;
@@ -258,7 +258,7 @@
   }
 
   .input-hint {
-    @apply mt-1 text-xs text-[#587386] dark:text-[#8daabd];
+    @apply mt-1 text-xs text-[#496579] dark:text-[#8daabd];
   }
 
   .input-error-text {
@@ -285,7 +285,7 @@
   }
 
   .glass-card {
-    @apply rounded-3xl border backdrop-blur-2xl backdrop-saturate-150;
+    @apply rounded-2xl border backdrop-blur-2xl backdrop-saturate-150;
     @apply transition-all duration-300 ease-out;
     background-color: var(--theme-glass);
     border-color: var(--theme-card-border);
@@ -294,7 +294,7 @@
 
   /* ============ 卡片样式 ============ */
   .card {
-    @apply rounded-3xl border backdrop-blur-xl backdrop-saturate-150;
+    @apply rounded-2xl border backdrop-blur-xl backdrop-saturate-150;
     @apply transition-all duration-300 ease-out;
     background-color: var(--theme-card);
     border-color: var(--theme-card-border);
@@ -309,32 +309,32 @@
   }
 
   .card-glass {
-    @apply rounded-3xl border backdrop-blur-2xl backdrop-saturate-150;
+    @apply rounded-2xl border backdrop-blur-2xl backdrop-saturate-150;
     background-color: var(--theme-glass);
     border-color: var(--theme-card-border);
     box-shadow: var(--theme-glass-highlight), var(--theme-shadow);
   }
 
   .card-header {
-    @apply border-b px-5 py-4;
+    @apply border-b px-4 py-3;
     border-color: var(--theme-divider);
     color: var(--theme-text);
   }
 
   .card-body {
-    @apply p-5;
+    @apply p-4;
   }
 
   .card-footer {
-    @apply rounded-b-3xl border-t px-5 py-4;
+    @apply rounded-b-2xl border-t px-4 py-3;
     @apply bg-[#f1fcf9]/45 dark:bg-[#0a2031]/30;
     border-color: var(--theme-divider);
   }
 
   /* ============ 统计卡片 ============ */
   .stat-card {
-    @apply card p-5;
-    @apply flex items-center gap-4;
+    @apply card p-4;
+    @apply flex items-center gap-3;
   }
 
   .stat-icon {
@@ -374,7 +374,7 @@
   }
 
   .stat-label {
-    @apply text-xs font-medium text-[#587386] dark:text-[#8daabd];
+    @apply text-xs font-medium text-[#496579] dark:text-[#8daabd];
   }
 
   .stat-trend {
@@ -697,13 +697,13 @@
 
   .sidebar-section-title {
     @apply mb-2 px-3;
-    @apply text-[11px] font-semibold uppercase tracking-[0.14em];
-    @apply text-[#668596] dark:text-[#7fa4b9];
+    @apply text-[11px] font-semibold uppercase tracking-[0.10em];
+    @apply text-[#4b687b] dark:text-[#7fa4b9];
   }
 
   /* ============ 页面头部 ============ */
   .page-header {
-    @apply mb-5;
+    @apply mb-4;
   }
 
   .page-title {
@@ -711,12 +711,12 @@
   }
 
   .page-description {
-    @apply mt-1 text-sm text-[#587386] dark:text-[#8daabd];
+    @apply mt-1 text-sm text-[#496579] dark:text-[#8daabd];
   }
 
   /* ============ 空状态 ============ */
   .empty-state {
-    @apply flex flex-col items-center justify-center px-4 py-12;
+    @apply flex min-w-0 flex-col items-center justify-center px-4 py-8;
     @apply text-center;
   }
 
@@ -730,7 +730,7 @@
   }
 
   .empty-state-description {
-    @apply max-w-sm text-sm text-[#587386] dark:text-[#8daabd];
+    @apply max-w-sm text-sm text-[#496579] dark:text-[#8daabd];
   }
 
   /* ============ 加载状态 ============ */
@@ -750,14 +750,17 @@
 
   /* ============ 标签页 ============ */
   .tabs {
-    @apply flex gap-1 p-1;
+    @apply flex min-w-0 max-w-full flex-nowrap gap-1 p-1;
+    overflow-x: auto;
+    scroll-padding-inline: 0.5rem;
+    overscroll-behavior-inline: contain;
     @apply rounded-2xl bg-[#e1f3f0]/80 dark:bg-[#0d293b]/85;
     @apply backdrop-blur-md;
     box-shadow: inset 0 1px 3px rgba(17, 89, 98, 0.045);
   }
 
   .tab {
-    @apply rounded-xl px-3.5 py-1.5 text-sm font-medium;
+    @apply shrink-0 whitespace-nowrap rounded-xl px-3.5 py-1.5 text-sm font-medium;
     @apply text-[#527184] dark:text-[#8daabd];
     @apply transition-all duration-200;
     @apply hover:text-[#007f84] dark:hover:text-[#82ebdf];
@@ -905,3 +908,423 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
+
+/* ===== bridge.10 UI repair: BEGIN ===== */
+
+/* B02/B03/B12/B23: 统一语义前缀和辅助文字。 */
+.ui-brand-name {
+  color: var(--theme-text);
+}
+
+.ui-muted-text,
+.ui-field-prefix {
+  color: var(--theme-text-muted);
+}
+
+.ui-field-prefix {
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.ui-version-badge {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  border: 1px solid #b9dedc;
+  border-radius: 0.5rem;
+  padding: 0.125rem 0.375rem;
+  background-color: #e1f5f1;
+  color: #236364;
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 600;
+}
+
+.dark .ui-version-badge {
+  border-color: #305365;
+  background-color: #16394a;
+  color: #bce9e8;
+}
+
+/*
+ * B03: 只处理常见的邮箱/密码输入框前缀。
+ * 必须同时满足：
+ *   1. 父容器为 relative；
+ *   2. 直属输入框是 email/password；
+ *   3. 前缀为 absolute + left-*；
+ *   4. 仅浅色主题。
+ *
+ * 不匹配右侧显示密码按钮，不处理提交按钮。
+ */
+@supports selector(:has(*)) {
+  html:not(.dark)
+  .relative:has(> input:is([type="email"], [type="password"]))
+  > :is(svg, span, div).absolute:is(
+    .left-0,
+    .left-2,
+    .left-3,
+    .left-4,
+    .inset-y-0.left-0
+  ),
+  html:not(.dark)
+  .relative:has(> input:is([type="email"], [type="password"]))
+  > :is(span, div).absolute:is(
+    .left-0,
+    .left-2,
+    .left-3,
+    .left-4
+  ) > svg {
+    color: #496579;
+  }
+}
+
+/*
+ * B11: 只改变 btn-primary 的真实禁用态。
+ * 保留 disabled 属性、点击事件和支付逻辑。
+ */
+.btn-primary:disabled,
+.btn.btn-primary:disabled:hover,
+.btn.btn-primary:disabled:active {
+  opacity: 1;
+  background-color: #e0ebe9;
+  background-image: none;
+  border-color: #c6dcd9;
+  color: #4b6570;
+  box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
+}
+
+.dark .btn-primary:disabled,
+.dark .btn.btn-primary:disabled:hover,
+.dark .btn.btn-primary:disabled:active {
+  opacity: 1;
+  background-color: #193747;
+  background-image: none;
+  border-color: #2a4b5c;
+  color: #9bb8c7;
+  box-shadow: none;
+  transform: none;
+}
+
+/*
+ * B08/B10: 横向内容区域必须具有可发现的滚动条。
+ * 不修改整站 body 或普通侧边栏滚动行为。
+ */
+:is(
+  .table-wrapper,
+  .table-container,
+  .tabs,
+  .ui-scroll-x
+) {
+  min-width: 0;
+  max-width: 100%;
+  scrollbar-width: thin;
+  scrollbar-color: #84aaa9 transparent;
+}
+
+.dark :is(
+  .table-wrapper,
+  .table-container,
+  .tabs,
+  .ui-scroll-x
+) {
+  scrollbar-color: #4d7989 transparent;
+}
+
+:is(
+  .table-wrapper,
+  .table-container,
+  .tabs,
+  .ui-scroll-x
+)::-webkit-scrollbar {
+  display: block;
+  height: 8px;
+  width: 8px;
+}
+
+:is(
+  .table-wrapper,
+  .table-container,
+  .tabs,
+  .ui-scroll-x
+)::-webkit-scrollbar-track {
+  background-color: transparent;
+}
+
+:is(
+  .table-wrapper,
+  .table-container,
+  .tabs,
+  .ui-scroll-x
+)::-webkit-scrollbar-thumb {
+  background-color: #84aaa9;
+  border-radius: 999px;
+}
+
+.dark :is(
+  .table-wrapper,
+  .table-container,
+  .tabs,
+  .ui-scroll-x
+)::-webkit-scrollbar-thumb {
+  background-color: #4d7989;
+}
+
+:is(
+  .table-wrapper,
+  .table-container,
+  .tabs,
+  .ui-scroll-x
+)::-webkit-scrollbar-thumb:hover {
+  background-color: #478c8b;
+}
+
+.dark :is(
+  .table-wrapper,
+  .table-container,
+  .tabs,
+  .ui-scroll-x
+)::-webkit-scrollbar-thumb:hover {
+  background-color: #70a5b5;
+}
+
+.ui-scroll-x {
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+
+/*
+ * B06: 降低常见 sticky 首列/操作列的阴影强度。
+ * 不取消 sticky，不改列宽，不改变表头定位。
+ */
+:is(.table-wrapper, .table-container)
+:is(th, td).sticky.left-0 {
+  box-shadow: 1px 0 0 var(--theme-divider);
+}
+
+:is(.table-wrapper, .table-container)
+:is(th, td).sticky.right-0 {
+  box-shadow: -1px 0 0 var(--theme-divider);
+}
+
+/*
+ * B07: 宽表格关键列。
+ * 仅在明确接入下列 class 时生效。
+ */
+.ui-col-name {
+  min-width: 10rem;
+}
+
+.ui-col-email {
+  min-width: 13rem;
+}
+
+.ui-col-actions {
+  white-space: nowrap;
+}
+
+/*
+ * B09: 宽表空状态。
+ *
+ * 推荐将空状态置于横滚层外，或作为横滚层直属兄弟节点。
+ * 不依赖 table 的 min-width。
+ */
+.ui-table-empty {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 10rem;
+  padding: 2rem 1rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  text-align: center;
+  color: var(--theme-text-muted);
+}
+
+/*
+ * B10: 移动端 Tabs。
+ */
+@media (max-width: 639px) {
+  .tabs {
+    gap: 0.25rem;
+    padding: 0.25rem;
+  }
+
+  .tabs > .tab {
+    min-height: 2.5rem;
+    padding-inline: 0.75rem;
+  }
+}
+
+/*
+ * B14: 模型分布无数据时独占整行。
+ * 只能挂在已有空状态分支上。
+ */
+.ui-model-empty {
+  grid-column: 1 / -1;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 10rem;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  padding: 1.5rem 1rem;
+  color: var(--theme-text-muted);
+  text-align: center;
+}
+
+/* B15/B16: 账号卡片名称与邮箱。 */
+.ui-account-heading {
+  display: flex;
+  flex-wrap: nowrap;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ui-account-identity {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+.ui-account-actions {
+  flex: none;
+}
+
+.ui-account-name {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-account-email {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--theme-text-muted);
+}
+
+/* B18/B19: 账号筛选器和批量操作区。 */
+.ui-account-filters > * {
+  min-width: 0;
+}
+
+.ui-bulk-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.ui-bulk-toolbar > button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 639px) {
+  .ui-account-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .ui-account-filters > .ui-filter-full {
+    grid-column: 1 / -1;
+  }
+
+  .ui-account-filters > * {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .ui-bulk-toolbar {
+    row-gap: 0.5rem;
+    column-gap: 0.375rem;
+  }
+
+  .ui-bulk-toolbar > button {
+    min-height: 2.5rem;
+    padding-inline: 0.625rem;
+  }
+}
+
+/* B20: 订单表格和分页放在同一卡片中。 */
+.ui-orders-panel {
+  min-width: 0;
+}
+
+.ui-orders-panel > .table-container {
+  border-radius: 1rem 1rem 0 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.ui-orders-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--theme-divider);
+}
+
+/*
+ * B22: 仅用于空图表分支。
+ * 不压缩真实图表，不影响 canvas 尺寸计算。
+ */
+.ui-chart-empty {
+  display: flex;
+  min-width: 0;
+  min-height: 8.5rem;
+  height: auto;
+  padding: 1.5rem 1rem;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: var(--theme-text-muted);
+}
+
+/* B26/B27: 移动端密钥卡片。 */
+.ui-key-row {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ui-key-label {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  color: var(--theme-text-muted);
+}
+
+.ui-key-value {
+  flex: 1 1 0%;
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.ui-key-select-all {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  padding-inline: 0.25rem;
+}
+
+/* ===== bridge.10 UI repair: END ===== */
+

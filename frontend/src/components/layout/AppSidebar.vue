@@ -19,7 +19,7 @@
       <div class="sidebar-brand" :class="{ 'sidebar-brand-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">
         <router-link
           :to="homePath"
-          class="sidebar-brand-title text-[17px] font-bold tracking-tight text-white transition-colors hover:text-accent-300"
+          class="sidebar-brand-title text-[17px] font-bold tracking-tight ui-brand-name transition-colors hover:text-accent-300"
           @click="handleMenuItemClick(homePath)"
         >
           {{ siteName }}

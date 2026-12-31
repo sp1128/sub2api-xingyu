@@ -27,7 +27,7 @@
       </div>
     </template>
     <template #cell-payment_type="{ value }">
-      <span class="text-sm text-gray-700 dark:text-gray-300">{{ t('payment.methods.' + value, value) }}</span>
+      <span class="text-sm text-gray-700 dark:text-gray-300">{{ formatPaymentMethod(value) }}</span>
     </template>
     <template #cell-status="{ value }">
       <OrderStatusBadge :status="value" />
@@ -59,6 +59,20 @@ const props = defineProps<{
 }>()
 
 function formatDate(dateStr: string) { return new Date(dateStr).toLocaleString() }
+
+// B21: payment method display labels only.
+function formatPaymentMethod(value: string): string {
+  switch (value) {
+    case 'yc_alipay':
+      return '支付宝-YC'
+    case 'alipay':
+      return '支付宝'
+    case 'wxpay':
+      return '微信'
+    default:
+      return t('payment.methods.' + value, value)
+  }
+}
 
 const creditedAmountSymbol = currencySymbol('USD')
 

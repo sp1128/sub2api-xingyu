@@ -33,12 +33,12 @@
               :href="homepageUrl"
               target="_blank"
               rel="noopener noreferrer"
-              class="min-w-0 truncate border-b border-dotted border-gray-300 text-sm font-semibold text-gray-900 dark:border-dark-600 dark:text-white"
+              class="min-w-0 flex-auto line-clamp-2 whitespace-normal [overflow-wrap:anywhere] border-b border-dotted border-gray-300 text-sm font-semibold text-gray-900 dark:border-dark-600 dark:text-white"
               :title="account.name"
             >{{ account.name }}</a>
             <span
               v-else
-              class="min-w-0 truncate text-sm font-semibold text-gray-900 dark:text-white"
+              class="min-w-0 flex-auto line-clamp-2 whitespace-normal [overflow-wrap:anywhere] text-sm font-semibold text-gray-900 dark:text-white"
               :title="account.name"
             >{{ account.name }}</span>
             <span

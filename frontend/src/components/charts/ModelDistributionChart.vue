@@ -100,7 +100,7 @@
       <LoadingSpinner />
     </div>
     <div
-      v-else-if="activeView === 'model_distribution' && displayModelStats.length > 0 && chartData"
+      v-else-if="activeView === 'model_distribution' && hasModelDistributionData && chartData"
       class="flex flex-col items-center gap-4 sm:flex-row sm:gap-6"
     >
       <div class="h-48 w-48 shrink-0">
@@ -168,7 +168,7 @@
     </div>
     <div
       v-else-if="activeView === 'model_distribution'"
-      class="flex h-48 items-center justify-center text-sm text-gray-500 dark:text-gray-400"
+      class="flex h-48 w-full min-w-0 items-center justify-center px-4 text-center text-sm text-gray-500 dark:text-gray-400"
     >
       {{ t('admin.dashboard.noDataAvailable') }}
     </div>
@@ -365,6 +365,17 @@ const displayModelStats = computed(() => {
   const metricKey = props.metric === 'actual_cost' ? 'actual_cost' : 'total_tokens'
   return [...sourceStats].sort((a, b) => toFiniteNumber(b[metricKey]) - toFiniteNumber(a[metricKey]))
 })
+
+// B14: hide the distribution chart and headers for empty placeholder stats.
+const hasModelDistributionData = computed(() =>
+  displayModelStats.value.some((model) =>
+    toFiniteNumber(model.requests) !== 0 ||
+    toFiniteNumber(model.total_tokens) !== 0 ||
+    toFiniteNumber(model.actual_cost) !== 0 ||
+    toFiniteNumber(model.account_cost) !== 0 ||
+    toFiniteNumber(model.cost) !== 0
+  )
+)
 
 const chartData = computed(() => {
   if (!displayModelStats.value.length) return null
