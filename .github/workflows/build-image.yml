@@ -10,7 +10,7 @@ on:
       image_tag:
         description: GHCR image tag to build
         required: true
-        default: v0.2.33-bridge.1
+        default: v0.2.33-bridge.2
         type: string
 
 permissions:
@@ -43,7 +43,7 @@ jobs:
           elif [ "$REF_NAME" = "feat/epayv2" ]; then
             tag="v0.2.33-epayv2.1"
           elif [ "$REF_NAME" = "feat/account-bridge" ]; then
-            tag="v0.2.33-bridge.1"
+            tag="v0.2.33-bridge.2"
           else
             echo "Unsupported branch: $REF_NAME" >&2
             exit 1

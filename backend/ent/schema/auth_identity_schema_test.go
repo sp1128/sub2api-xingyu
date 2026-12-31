@@ -83,10 +83,31 @@ func TestAuthIdentityFoundationSchemas(t *testing.T) {
 	require.Equal(t, 1, signupSource.Validators)
 
 	validator := requireStringFieldValidator(t, User{}.Fields(), "signup_source")
-	for _, value := range []string{"email", "linuxdo", "wechat", "oidc", "github", "google", "dingtalk"} {
+	for _, value := range []string{"email", "linuxdo", "wechat", "oidc", "github", "google", "dingtalk", "xingyu-store"} {
 		require.NoError(t, validator(value))
 	}
 	require.Error(t, validator("unknown"))
+
+	// provider_type 有 NotEmpty/MaxLen/自定义白名单多个 validator，全部跑一遍。
+	authIdentityFields := AuthIdentity{}.Fields()
+	for _, entField := range authIdentityFields {
+		descriptor := entField.Descriptor()
+		if descriptor.Name != "provider_type" {
+			continue
+		}
+		for _, value := range []string{"email", "linuxdo", "wechat", "oidc", "github", "google", "dingtalk", "xingyu-store"} {
+			for _, v := range descriptor.Validators {
+				require.NoError(t, v.(func(string) error)(value))
+			}
+		}
+		var unknownErr error
+		for _, v := range descriptor.Validators {
+			if err := v.(func(string) error)("unknown"); err != nil {
+				unknownErr = err
+			}
+		}
+		require.Error(t, unknownErr)
+	}
 }
 
 func requireSchema(t *testing.T, schemas map[string]*load.Schema, name string) *load.Schema {
