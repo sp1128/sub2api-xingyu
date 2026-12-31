@@ -125,6 +125,21 @@ services:
       # Common values: Asia/Shanghai, America/New_York, Europe/London, UTC
       # =======================================================================
       - TZ=${TZ:-Asia/Shanghai}
+      # =======================================================================
+      # Xingyu Bridge / Telegram Notify (星屿账号互通与 TG 通知, optional)
+      # Empty = feature disabled. Values come from the host .env; never commit
+      # real secrets. Missing passthrough here silently disables the feature
+      # even when the host .env sets them (phase-2 incident, 2026-12-31).
+      # =======================================================================
+      - XINGYU_API_SSO_SECRET=${XINGYU_API_SSO_SECRET:-}
+      - XINGYU_BRIDGE_ISSUER=${XINGYU_BRIDGE_ISSUER:-}
+      - XINGYU_BRIDGE_AUDIENCE=${XINGYU_BRIDGE_AUDIENCE:-}
+      - XINGYU_STORE_VERIFY_URL=${XINGYU_STORE_VERIFY_URL:-}
+      - XINGYU_API_PASSWORD_VERIFY_SECRET=${XINGYU_API_PASSWORD_VERIFY_SECRET:-}
+      - XINGYU_TG_BOT_TOKEN=${XINGYU_TG_BOT_TOKEN:-}
+      - XINGYU_TG_ADMIN_CHAT_ID=${XINGYU_TG_ADMIN_CHAT_ID:-}
+      - XINGYU_TG_LARGE_RECHARGE_CNY=${XINGYU_TG_LARGE_RECHARGE_CNY:-}
+      - XINGYU_TG_API_BASE=${XINGYU_TG_API_BASE:-}
 
       # =======================================================================
       # Gemini OAuth Configuration (for Gemini accounts)
