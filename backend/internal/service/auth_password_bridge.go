@@ -104,7 +104,7 @@ func (v *httpStorePasswordVerifier) Verify(ctx context.Context, email, password 
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	respBody, err := io.ReadAll(io.LimitReader(resp.Body, storeVerifyMaxBody))
 	if err != nil {
 		return nil, err

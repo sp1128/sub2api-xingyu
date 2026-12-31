@@ -7,8 +7,8 @@ import (
 
 func scoreAccount(u5, u7 float64) *Account {
 	return &Account{Extra: map[string]any{
-		"codex_5h_used_percent": u5,
-		"codex_7d_used_percent": u7,
+		"codex_5h_used_percent":  u5,
+		"codex_7d_used_percent":  u7,
 		"codex_usage_updated_at": time.Now().Format(time.RFC3339),
 	}}
 }
