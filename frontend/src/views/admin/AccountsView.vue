@@ -1248,7 +1248,7 @@ const loadSavedColumns = () => {
       })
       // Older saved column layouts may have scheduler_score visible; migrate them to the new safe default once.
       if (localStorage.getItem(HIDDEN_COLUMNS_VERSION_KEY) !== HIDDEN_COLUMNS_CURRENT_VERSION) {
-        ;['scheduler_score', 'id', 'upstream_billing_rate', 'created_at', 'expires_at'].forEach(key => hiddenColumns.add(key))
+        ['scheduler_score', 'id', 'upstream_billing_rate', 'created_at', 'expires_at'].forEach(key => hiddenColumns.add(key))
         localStorage.setItem(HIDDEN_COLUMNS_KEY, JSON.stringify([...hiddenColumns]))
         localStorage.setItem(HIDDEN_COLUMNS_VERSION_KEY, HIDDEN_COLUMNS_CURRENT_VERSION)
       }
@@ -1427,7 +1427,7 @@ const healthSummary = computed(() => {
   ]
 })
 const applyHealthFilter = (filter: string) => {
-  ;(params as any).status = (params as any).status === filter ? '' : filter
+  (params as any).status = (params as any).status === filter ? '' : filter
   debouncedReload()
 }
 
