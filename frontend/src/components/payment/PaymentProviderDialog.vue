@@ -671,7 +671,18 @@ function handleSave() {
   // Validate required config fields — all non-optional fields must be filled.
   // In edit mode, sensitive fields may be left blank to preserve the stored
   // value (backend merges blanks by preserving the existing secret).
+  const easyPayRSA = form.provider_key === 'easypay' && (config.signMode || 'md5') === 'rsa'
   for (const f of PROVIDER_CONFIG_FIELDS[form.provider_key] || []) {
+    if (easyPayRSA && f.key === 'pkey') continue
+    if (easyPayRSA && (f.key === 'privateKey' || f.key === 'platformPublicKey')) {
+      if (props.editing) continue
+      if (!(config[f.key] || '').trim()) {
+        const label = f.label || t(`admin.settings.payment.field_${f.key}`)
+        emitValidationError(t('admin.settings.payment.validationFieldRequired', { field: label }))
+        return
+      }
+      continue
+    }
     if (f.optional) continue
     if (props.editing && f.sensitive) continue
     const val = (config[f.key] || '').trim()
