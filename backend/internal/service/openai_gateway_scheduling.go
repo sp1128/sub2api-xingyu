@@ -852,6 +852,40 @@ func openAICodexWindowResetAt(extra map[string]any, window string) (time.Time, b
 	return updatedAt.Add(time.Duration(resetAfter) * time.Second), true
 }
 
+// openAISelectionScore 同优先级内的选号综合评分（满分 50）：
+// 负载 30 分（LoadRate 0→30，100→0）+ 窗口余量 20 分。
+// 窗口分 = 20×(0.4×(1-U5²)+0.6×(1-U7²))，平方惩罚让高位窗口明显降权，
+// 任一窗口 ≥90% 时窗口分封顶 4 分，防止另一宽松窗口掩盖即将耗尽。
+// 无窗口快照（非 Codex 账号或未采样）取中性 10 分，不当作 0% 满分。
+func openAISelectionScore(account *Account, loadRate int, now time.Time) float64 {
+	if loadRate < 0 {
+		loadRate = 0
+	}
+	if loadRate > 100 {
+		loadRate = 100
+	}
+	score := 30 * (1 - float64(loadRate)/100)
+	u5, ok5 := resolveOpenAIQuotaUtilization(account.Extra, "5h", now)
+	u7, ok7 := resolveOpenAIQuotaUtilization(account.Extra, "7d", now)
+	if !ok5 && !ok7 {
+		return score + 10
+	}
+	if !ok5 {
+		u5 = u7
+	}
+	if !ok7 {
+		u7 = u5
+	}
+	window := 20 * (0.4*(1-u5*u5) + 0.6*(1-u7*u7))
+	if (u5 >= 0.9 || u7 >= 0.9) && window > 4 {
+		window = 4
+	}
+	if window < 0 {
+		window = 0
+	}
+	return score + window
+}
+
 func readOpenAIQuotaUsedPercent(extra map[string]any, window string) float64 {
 	if len(extra) == 0 {
 		return 0
@@ -1675,13 +1709,19 @@ func (s *OpenAIGatewayService) selectAccountWithLoadAwareness(ctx context.Contex
 			return nil, false, nil
 		}
 
+		now := time.Now()
 		sort.SliceStable(available, func(i, j int) bool {
 			a, b := available[i], available[j]
 			if a.account.Priority != b.account.Priority {
 				return a.account.Priority < b.account.Priority
 			}
-			if a.loadInfo.LoadRate != b.loadInfo.LoadRate {
-				return a.loadInfo.LoadRate < b.loadInfo.LoadRate
+			// 综合评分（同优先级内）：负载 30 + 窗口余量 20，越高越优先。
+			// 窗口平方惩罚使接近耗尽的账号明显降权，避免集中消耗；
+			// 无窗口快照时窗口分取中性值，不当作 0% 使用。
+			sa := openAISelectionScore(a.account, a.loadInfo.LoadRate, now)
+			sb := openAISelectionScore(b.account, b.loadInfo.LoadRate, now)
+			if sa != sb {
+				return sa > sb
 			}
 			switch {
 			case a.account.LastUsedAt == nil && b.account.LastUsedAt != nil:
