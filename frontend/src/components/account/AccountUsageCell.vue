@@ -12,18 +12,18 @@
         <!-- OAuth: 3 rows, Setup Token: 1 row -->
         <div class="flex items-center gap-1">
           <div class="h-3 w-[32px] animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
-          <div class="h-1.5 w-8 animate-pulse rounded-full bg-gray-200 dark:bg-gray-700"></div>
+          <div class="animate-pulse rounded-full bg-gray-200 dark:bg-gray-700" :class="wide ? 'h-2 min-w-0 flex-1' : 'h-1.5 w-8'"></div>
           <div class="h-3 w-[32px] animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
         </div>
         <template v-if="account.type === 'oauth'">
           <div class="flex items-center gap-1">
             <div class="h-3 w-[32px] animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
-            <div class="h-1.5 w-8 animate-pulse rounded-full bg-gray-200 dark:bg-gray-700"></div>
+            <div class="animate-pulse rounded-full bg-gray-200 dark:bg-gray-700" :class="wide ? 'h-2 min-w-0 flex-1' : 'h-1.5 w-8'"></div>
             <div class="h-3 w-[32px] animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
           </div>
           <div class="flex items-center gap-1">
             <div class="h-3 w-[32px] animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
-            <div class="h-1.5 w-8 animate-pulse rounded-full bg-gray-200 dark:bg-gray-700"></div>
+            <div class="animate-pulse rounded-full bg-gray-200 dark:bg-gray-700" :class="wide ? 'h-2 min-w-0 flex-1' : 'h-1.5 w-8'"></div>
             <div class="h-3 w-[32px] animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
           </div>
         </template>
@@ -42,6 +42,7 @@
         </div>
         <!-- 5h Window -->
         <UsageProgressBar
+          :wide="wide"
           v-if="usageInfo.five_hour"
           label="5h"
           :utilization="usageInfo.five_hour.utilization"
@@ -53,6 +54,7 @@
 
         <!-- 7d Window (OAuth or Setup Token with passive samples) -->
         <UsageProgressBar
+          :wide="wide"
           v-if="usageInfo.seven_day"
           label="7d"
           :utilization="usageInfo.seven_day.utilization"
@@ -64,6 +66,7 @@
 
         <!-- 7d Sonnet Window (OAuth only) -->
         <UsageProgressBar
+          :wide="wide"
           v-if="usageInfo.seven_day_sonnet"
           label="7d S"
           :utilization="usageInfo.seven_day_sonnet.utilization"
@@ -73,6 +76,7 @@
 
         <!-- 7d Fable Window (7d_oi) -->
         <UsageProgressBar
+          :wide="wide"
           v-if="usageInfo.seven_day_fable"
           label="7d F"
           :utilization="usageInfo.seven_day_fable.utilization"
@@ -138,6 +142,7 @@
       </div>
       <div v-if="hasOpenAIUsageFallback" class="space-y-1">
         <UsageProgressBar
+          :wide="wide"
           v-if="usageInfo?.five_hour"
           label="5h"
           :utilization="usageInfo.five_hour.utilization"
@@ -148,6 +153,7 @@
           color="indigo"
         />
         <UsageProgressBar
+          :wide="wide"
           v-if="usageInfo?.seven_day"
           label="7d"
           :utilization="usageInfo.seven_day.utilization"
@@ -204,12 +210,12 @@
       <div v-else-if="loading" class="space-y-1.5">
         <div class="flex items-center gap-1">
           <div class="h-3 w-[32px] animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
-          <div class="h-1.5 w-8 animate-pulse rounded-full bg-gray-200 dark:bg-gray-700"></div>
+          <div class="animate-pulse rounded-full bg-gray-200 dark:bg-gray-700" :class="wide ? 'h-2 min-w-0 flex-1' : 'h-1.5 w-8'"></div>
           <div class="h-3 w-[32px] animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
         </div>
         <div class="flex items-center gap-1">
           <div class="h-3 w-[32px] animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
-          <div class="h-1.5 w-8 animate-pulse rounded-full bg-gray-200 dark:bg-gray-700"></div>
+          <div class="animate-pulse rounded-full bg-gray-200 dark:bg-gray-700" :class="wide ? 'h-2 min-w-0 flex-1' : 'h-1.5 w-8'"></div>
           <div class="h-3 w-[32px] animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
         </div>
       </div>
@@ -315,7 +321,7 @@
       <div v-else-if="loading" class="space-y-1.5">
         <div class="flex items-center gap-1">
           <div class="h-3 w-[32px] animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
-          <div class="h-1.5 w-8 animate-pulse rounded-full bg-gray-200 dark:bg-gray-700"></div>
+          <div class="animate-pulse rounded-full bg-gray-200 dark:bg-gray-700" :class="wide ? 'h-2 min-w-0 flex-1' : 'h-1.5 w-8'"></div>
           <div class="h-3 w-[32px] animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
         </div>
       </div>
@@ -328,6 +334,7 @@
       <!-- Real 5-hour and weekly windows per quota group (retrieveUserQuotaSummary) -->
       <div v-else-if="antigravityQuotaGroupBars.length > 0" class="space-y-1">
         <UsageProgressBar
+          :wide="wide"
           v-for="bar in antigravityQuotaGroupBars"
           :key="bar.key"
           :label="bar.label"
@@ -346,6 +353,7 @@
       <div v-else-if="hasAntigravityQuotaFromAPI" class="space-y-1">
         <!-- Gemini 3 Pro -->
         <UsageProgressBar
+          :wide="wide"
           v-if="antigravity3ProUsageFromAPI !== null"
           :label="t('admin.accounts.usageWindow.gemini3Pro')"
           :utilization="antigravity3ProUsageFromAPI.utilization"
@@ -356,6 +364,7 @@
 
         <!-- Gemini 3 Flash -->
         <UsageProgressBar
+          :wide="wide"
           v-if="antigravity3FlashUsageFromAPI !== null"
           :label="t('admin.accounts.usageWindow.gemini3Flash')"
           :utilization="antigravity3FlashUsageFromAPI.utilization"
@@ -366,6 +375,7 @@
 
         <!-- Gemini 3 Image -->
         <UsageProgressBar
+          :wide="wide"
           v-if="antigravity3ImageUsageFromAPI !== null"
           :label="t('admin.accounts.usageWindow.gemini3Image')"
           :utilization="antigravity3ImageUsageFromAPI.utilization"
@@ -376,6 +386,7 @@
 
         <!-- Claude -->
         <UsageProgressBar
+          :wide="wide"
           v-if="antigravityClaudeUsageFromAPI !== null"
           :label="t('admin.accounts.usageWindow.claude')"
           :utilization="antigravityClaudeUsageFromAPI.utilization"
@@ -430,7 +441,7 @@
       <div v-if="loading" class="space-y-1.5">
         <div class="flex items-center gap-1">
           <div class="h-3 w-[32px] animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
-          <div class="h-1.5 w-8 animate-pulse rounded-full bg-gray-200 dark:bg-gray-700"></div>
+          <div class="animate-pulse rounded-full bg-gray-200 dark:bg-gray-700" :class="wide ? 'h-2 min-w-0 flex-1' : 'h-1.5 w-8'"></div>
           <div class="h-3 w-[32px] animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
         </div>
       </div>
@@ -451,6 +462,7 @@
         <!-- Free: only rolling 24h soft-gate bar. Paid: 7d + 30d + prepaid money. -->
         <template v-if="grokIsFree">
           <UsageProgressBar
+          :wide="wide"
             v-if="grokFreeTokenBar"
             label="24h"
             :title="t('admin.accounts.usageWindow.grokFreeQuota24hHint', { limit: formatCompactNumber(grokFreeTokenBar.limit) })"
@@ -465,6 +477,7 @@
         </template>
         <template v-else>
           <UsageProgressBar
+          :wide="wide"
             v-if="grokWeeklyBillingBar"
             label="7d"
             :utilization="grokWeeklyBillingBar.utilization"
@@ -474,6 +487,7 @@
             color="indigo"
           />
           <UsageProgressBar
+          :wide="wide"
             v-if="grokMonthlyBillingBar"
             label="30d"
             :utilization="grokMonthlyBillingBar.utilization"
@@ -640,6 +654,7 @@
         <!-- Vertex 设置了配额上限：显示配额进度条 -->
         <template v-if="isGeminiVertex">
           <UsageProgressBar
+          :wide="wide"
             v-if="quotaDailyBar"
             label="1d"
             :utilization="quotaDailyBar.utilization"
@@ -647,6 +662,7 @@
             color="indigo"
           />
           <UsageProgressBar
+          :wide="wide"
             v-if="quotaWeeklyBar"
             label="7d"
             :utilization="quotaWeeklyBar.utilization"
@@ -654,6 +670,7 @@
             color="emerald"
           />
           <UsageProgressBar
+          :wide="wide"
             v-if="quotaTotalBar"
             label="total"
             :utilization="quotaTotalBar.utilization"
@@ -663,7 +680,7 @@
         <div v-if="loading && !usageInfo" class="space-y-1">
           <div class="flex items-center gap-1">
             <div class="h-3 w-[32px] animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
-            <div class="h-1.5 w-8 animate-pulse rounded-full bg-gray-200 dark:bg-gray-700"></div>
+            <div class="animate-pulse rounded-full bg-gray-200 dark:bg-gray-700" :class="wide ? 'h-2 min-w-0 flex-1' : 'h-1.5 w-8'"></div>
             <div class="h-3 w-[32px] animate-pulse rounded bg-gray-200 dark:bg-gray-700"></div>
           </div>
         </div>
@@ -673,6 +690,7 @@
         <!-- Gemini: show daily usage bars when available -->
         <div v-else-if="geminiUsageAvailable" class="space-y-1">
           <UsageProgressBar
+          :wide="wide"
             v-for="bar in geminiUsageBars"
             :key="bar.key"
             :label="bar.label"
@@ -755,6 +773,7 @@
 
       <!-- API Key accounts with quota limits: show progress bars -->
       <UsageProgressBar
+          :wide="wide"
         v-if="quotaDailyBar"
         label="1d"
         :utilization="quotaDailyBar.utilization"
@@ -762,6 +781,7 @@
         color="indigo"
       />
       <UsageProgressBar
+          :wide="wide"
         v-if="quotaWeeklyBar"
         label="7d"
         :utilization="quotaWeeklyBar.utilization"
@@ -769,6 +789,7 @@
         color="emerald"
       />
       <UsageProgressBar
+          :wide="wide"
         v-if="quotaTotalBar"
         label="total"
         :utilization="quotaTotalBar.utilization"
@@ -823,8 +844,11 @@ const props = withDefaults(
     batchedUsageError?: string | null
     batchedUsageLoading?: boolean
     requestBatchedUsage?: ((account: Account, options?: { force?: boolean }) => void) | null
+    /** wide：账号卡片模式，透传给 UsageProgressBar 的宽进度条变体 */
+    wide?: boolean
   }>(),
   {
+    wide: false,
     todayStats: null,
     todayStatsLoading: false,
     manualRefreshToken: 0,

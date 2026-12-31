@@ -2,7 +2,7 @@
   <div>
     <!-- Window stats row (above progress bar) -->
     <div
-      v-if="windowStats && (windowStats.requests > 0 || windowStats.tokens > 0)"
+      v-if="!wide && windowStats && (windowStats.requests > 0 || windowStats.tokens > 0)"
       class="mb-0.5 flex items-center"
     >
       <div class="flex items-center gap-1.5 text-[9px] text-gray-500 dark:text-gray-400">
@@ -34,14 +34,17 @@
     </div>
 
     <!-- Progress bar row -->
-    <div class="flex items-center gap-1">
+    <div class="flex items-center" :class="wide ? 'gap-2' : 'gap-1'" :data-wide="wide || undefined">
       <!-- Label badge: minimum width for compact labels, or capped/truncated auto mode. -->
       <span :class="[labelSizeClass, labelClass]">
         {{ label }}
       </span>
 
       <!-- Progress bar container -->
-      <div class="h-1.5 w-8 shrink-0 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
+      <div
+        class="overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700"
+        :class="wide ? 'h-2 min-w-0 flex-1' : 'h-1.5 w-8 shrink-0'"
+      >
         <div
           :class="['h-full transition-all duration-300', barClass]"
           :style="{ width: barWidth }"
@@ -49,12 +52,29 @@
       </div>
 
       <!-- Percentage -->
-      <span :class="['w-[32px] shrink-0 text-right text-[10px] font-medium', textClass]">
+      <span
+        :class="[
+          wide
+            ? 'w-11 shrink-0 text-right text-sm font-semibold tabular-nums'
+            : 'w-[32px] shrink-0 text-right text-[10px] font-medium',
+          textClass
+        ]"
+      >
         {{ displayPercent }}
       </span>
 
       <!-- Reset time -->
-      <span v-if="shouldShowResetTime" class="shrink-0 text-[10px] text-gray-400">
+      <span
+        v-if="shouldShowResetTime"
+        class="shrink-0 tabular-nums"
+        :class="[
+          wide ? 'w-[62px] text-right text-xs' : 'text-[10px]',
+          wide && !utilizationUnknown && utilization >= 100
+            ? 'font-medium text-red-600 dark:text-red-400'
+            : 'text-gray-400'
+        ]"
+        :title="resetsAt ? formatDateTime(resetsAt) : undefined"
+      >
         {{ formatResetTime }}
       </span>
     </div>
@@ -66,7 +86,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useIntervalFn } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import type { WindowStats } from '@/types'
-import { formatCompactNumber } from '@/utils/format'
+import { formatCompactNumber, formatDateTime } from '@/utils/format'
 
 const props = withDefaults(
   defineProps<{
@@ -82,6 +102,12 @@ const props = withDefaults(
     /** fixed: 最小宽度居中徽章；auto: 限宽截断左对齐（监控页组合标签） */
     labelWidth?: 'fixed' | 'auto'
     precisePercent?: boolean
+    /**
+     * wide：账号卡片用的宽进度条——条身 flex-1 撑满、h-2、百分比 text-sm，
+     * 颜色按已用阈值（<60 emerald / 60-79 blue / 80-94 amber / 95-99 orange / >=100 red）。
+     * 默认（表格紧凑模式）行为完全不变。
+     */
+    wide?: boolean
   }>(),
   { labelWidth: 'fixed' }
 )
@@ -118,6 +144,7 @@ watch(
 
 // Label background colors
 const labelClass = computed(() => {
+  if (props.wide) return 'text-gray-500 dark:text-gray-400'
   const colors = {
     indigo: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300',
     emerald: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
@@ -129,13 +156,25 @@ const labelClass = computed(() => {
 
 // Keep short labels aligned, but let longer labels reserve space before the bar.
 const labelSizeClass = computed(() =>
-  props.labelWidth === 'auto'
+  props.wide
+    ? 'min-w-[28px] shrink-0 whitespace-nowrap text-xs font-medium'
+    : props.labelWidth === 'auto'
     ? 'max-w-[72px] shrink-0 truncate rounded px-1 text-left text-[10px] font-medium'
     : 'min-w-[32px] shrink-0 whitespace-nowrap rounded px-1 text-center text-[10px] font-medium'
 )
 
 // Progress bar color based on utilization
 const barClass = computed(() => {
+  if (props.wide) {
+    if (props.utilizationUnknown) return 'bg-slate-200 dark:bg-gray-700'
+    // wide 统一按「已用」着色；remainingCapacity 语义下先换算成已用比例
+    const used = props.remainingCapacity ? 100 - props.utilization : props.utilization
+    if (used >= 100) return 'bg-red-500'
+    if (used >= 95) return 'bg-orange-500'
+    if (used >= 80) return 'bg-amber-500'
+    if (used >= 60) return 'bg-blue-500'
+    return 'bg-emerald-500'
+  }
   if (props.remainingCapacity) {
     if (props.utilization <= 20) {
       return 'bg-red-500'
@@ -155,6 +194,14 @@ const barClass = computed(() => {
 
 // Text color based on utilization
 const textClass = computed(() => {
+  if (props.wide) {
+    if (props.utilizationUnknown) return 'text-gray-400 dark:text-gray-500'
+    const used = props.remainingCapacity ? 100 - props.utilization : props.utilization
+    if (used >= 100) return 'text-red-600 dark:text-red-400'
+    if (used >= 95) return 'text-orange-600 dark:text-orange-400'
+    if (used >= 80) return 'text-amber-600 dark:text-amber-400'
+    return 'text-gray-900 dark:text-white'
+  }
   if (props.remainingCapacity) {
     if (props.utilization <= 20) {
       return 'text-red-600 dark:text-red-400'
@@ -216,6 +263,13 @@ const formatResetTime = computed(() => {
 
   const diffHours = Math.floor(diffMs / (1000 * 60 * 60))
   const diffMins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60))
+
+  if (props.wide) {
+    if (diffMs < 60_000) return '<1m'
+    if (diffHours >= 24) return `${Math.floor(diffHours / 24)}d${String(diffHours % 24).padStart(2, '0')}h`
+    if (diffHours > 0) return `${diffHours}h${String(diffMins).padStart(2, '0')}m`
+    return `${diffMins}m`
+  }
 
   if (diffHours >= 24) {
     const days = Math.floor(diffHours / 24)

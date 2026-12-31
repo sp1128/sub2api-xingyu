@@ -1,7 +1,7 @@
 <template>
   <div class="stat-card">
     <div :class="['stat-icon', iconClass]">
-      <component v-if="icon" :is="icon" class="h-6 w-6" aria-hidden="true" />
+      <component v-if="icon" :is="icon" class="h-5 w-5" aria-hidden="true" />
     </div>
     <div class="min-w-0 flex-1">
       <p class="stat-label truncate">{{ title }}</p>
@@ -27,7 +27,7 @@ import type { Component } from 'vue'
 import Icon from '@/components/icons/Icon.vue'
 
 type ChangeType = 'up' | 'down' | 'neutral'
-type IconVariant = 'primary' | 'success' | 'warning' | 'danger'
+type IconVariant = 'primary' | 'accent' | 'success' | 'warning' | 'danger'
 
 interface Props {
   title: string
@@ -63,6 +63,7 @@ const formattedChange = computed(() => {
 const iconClass = computed(() => {
   const classes: Record<IconVariant, string> = {
     primary: 'stat-icon-primary',
+    accent: 'stat-icon-accent',
     success: 'stat-icon-success',
     warning: 'stat-icon-warning',
     danger: 'stat-icon-danger'

@@ -132,6 +132,8 @@ const baseAccount = {
 describe('admin AccountsView scheduler score column', () => {
   beforeEach(() => {
     localStorage.clear()
+    // 账号列表默认卡片视图；本文件测表格行为，预置表格视图
+    localStorage.setItem('account-list-view', 'table')
 
     listAccounts.mockReset()
     listWithEtag.mockReset()

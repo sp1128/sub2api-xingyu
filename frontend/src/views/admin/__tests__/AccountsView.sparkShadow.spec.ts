@@ -107,6 +107,8 @@ const mountView = () =>
 describe('admin AccountsView — 外审 F2:spark 影子创建接线', () => {
   beforeEach(() => {
     localStorage.clear()
+    // 账号列表默认卡片视图；本文件测表格行为，预置表格视图
+    localStorage.setItem('account-list-view', 'table')
     for (const fn of [listAccounts, listWithEtag, getBatchTodayStats, getAllProxies, getAllGroups, duplicateAccount, createSparkShadow, showSuccess, showError]) {
       fn.mockReset()
     }
@@ -259,6 +261,8 @@ const mountViewWithRow = () =>
 describe('admin AccountsView — 账号行展示', () => {
   beforeEach(() => {
     localStorage.clear()
+    // 账号列表默认卡片视图；本文件测表格行为，预置表格视图
+    localStorage.setItem('account-list-view', 'table')
     for (const fn of [listAccounts, listWithEtag, getBatchTodayStats, getAllProxies, getAllGroups, duplicateAccount, createSparkShadow, showSuccess, showError]) {
       fn.mockReset()
     }

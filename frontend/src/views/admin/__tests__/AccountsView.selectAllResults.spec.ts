@@ -143,6 +143,8 @@ const mountView = () => mount(AccountsView, {
 describe('admin AccountsView select all filtered results', () => {
   beforeEach(() => {
     localStorage.clear()
+    // 账号列表默认卡片视图；本文件测表格行为，预置表格视图
+    localStorage.setItem('account-list-view', 'table')
     listAccounts.mockReset()
     listWithEtag.mockReset()
     batchRefresh.mockReset()

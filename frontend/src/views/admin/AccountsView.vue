@@ -134,6 +134,7 @@
                         <span class="flex-1 text-left">{{ t('admin.tlsFingerprintProfiles.title') }}</span>
                       </button>
 
+                      <template v-if="viewMode === 'table'">
                       <div class="my-2 border-t border-gray-100 dark:border-dark-700"></div>
                       <div class="px-2 py-2">
                         <div class="flex items-center justify-between gap-3">
@@ -154,6 +155,7 @@
                           <Icon v-if="isColumnVisible(col.key)" name="check" size="sm" class="text-primary-500" />
                         </button>
                       </div>
+                      </template>
                     </div>
                   </div>
                 </Teleport>
@@ -177,6 +179,48 @@
             <span class="font-semibold">{{ item.count }}</span>
           </button>
           <span class="text-xs text-gray-400 dark:text-dark-500">{{ t('admin.accounts.health.thisPage') }}</span>
+        </div>
+        <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <label v-if="viewMode === 'card'" class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+            {{ t('admin.accounts.card.sortLabel') }}
+            <select
+              data-testid="account-card-sort"
+              class="rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-xs font-medium text-gray-700 focus:border-primary-500 focus:outline-none dark:border-dark-600 dark:bg-dark-800 dark:text-gray-200"
+              :value="cardSortValue"
+              @change="handleCardSortChange"
+            >
+              <option v-for="option in cardSortOptions" :key="option.value" :value="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+          </label>
+          <span v-else />
+          <div class="inline-flex rounded-lg border border-gray-200 p-0.5 dark:border-dark-600" role="group" :aria-label="t('admin.accounts.card.viewCard')">
+            <button
+              type="button"
+              data-testid="account-view-card"
+              class="rounded-md px-3 py-1.5 text-xs font-medium transition-colors"
+              :class="viewMode === 'card'
+                ? 'bg-primary-500 text-white'
+                : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-dark-700'"
+              :aria-pressed="viewMode === 'card'"
+              @click="setViewMode('card')"
+            >
+              {{ t('admin.accounts.card.viewCard') }}
+            </button>
+            <button
+              type="button"
+              data-testid="account-view-table"
+              class="rounded-md px-3 py-1.5 text-xs font-medium transition-colors"
+              :class="viewMode === 'table'
+                ? 'bg-primary-500 text-white'
+                : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-dark-700'"
+              :aria-pressed="viewMode === 'table'"
+              @click="setViewMode('table')"
+            >
+              {{ t('admin.accounts.card.viewTable') }}
+            </button>
+          </div>
         </div>
         <div
           v-if="hasPendingListSync"
@@ -209,7 +253,80 @@
           @toggle-schedulable="handleBulkToggleSchedulable"
         />
         <div ref="accountTableRef" class="flex min-h-0 flex-1 flex-col overflow-hidden" :aria-busy="loading" :inert="loading && accounts.length > 0">
+        <div v-if="viewMode === 'card'" data-testid="account-card-list" class="min-h-0 flex-1 overflow-y-auto p-2 sm:p-3">
+          <!-- 桌面分区表头，与卡片五分区同宽对齐 -->
+          <div class="mb-2 hidden items-center gap-3 px-4 min-[1440px]:flex">
+            <input
+              type="checkbox"
+              class="h-4 w-4 cursor-pointer rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+              :checked="allVisibleSelected"
+              :aria-label="t('admin.accounts.card.selectAll')"
+              @click.stop
+              @change="toggleSelectAllVisible($event)"
+            />
+            <div class="grid flex-1 grid-cols-[minmax(0,1fr)_310px_170px_110px_190px] gap-x-4 text-xs font-medium text-gray-400 dark:text-dark-500">
+              <span>{{ t('admin.accounts.card.sectionAccount') }}</span>
+              <span>{{ t('admin.accounts.card.sectionUsage') }}</span>
+              <span>{{ t('admin.accounts.card.sectionScheduling') }}</span>
+              <span>{{ t('admin.accounts.card.sectionToday') }}</span>
+              <span>{{ t('admin.accounts.card.sectionActions') }}</span>
+            </div>
+          </div>
+          <label class="mb-2 flex cursor-pointer items-center gap-2 px-1 text-xs text-gray-500 dark:text-gray-400 min-[1440px]:hidden">
+            <input
+              type="checkbox"
+              class="h-4 w-4 cursor-pointer rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+              :checked="allVisibleSelected"
+              @change="toggleSelectAllVisible($event)"
+            />
+            {{ t('admin.accounts.card.selectAll') }}
+          </label>
+          <div v-if="loading && accounts.length === 0" class="space-y-2" aria-busy="true">
+            <div v-for="i in 3" :key="i" class="h-24 animate-pulse rounded-xl border border-gray-200 bg-gray-50 dark:border-dark-700 dark:bg-dark-700/40"></div>
+          </div>
+          <div v-else-if="accounts.length === 0" class="py-16 text-center text-sm text-gray-400 dark:text-dark-500">
+            {{ t('common.noData') }}
+          </div>
+          <div v-else class="space-y-2">
+            <AccountCard
+              v-for="row in accounts"
+              :key="row.id"
+              :account="row"
+              :groups="accountGroupsForRow(row)"
+              :selected="isSelected(row.id)"
+              :show-groups="!authStore.isSimpleMode"
+              :today-stats="todayStatsByAccountId[String(row.id)] ?? null"
+              :today-stats-loading="todayStatsLoading"
+              :toggling-schedulable="togglingSchedulable === row.id"
+              :plan-type="getAccountPlanType(row)"
+              :auth-mode="getOpenAIAuthMode(row)"
+              :display-email="accountDisplayEmail(row)"
+              :homepage-url="accountHomepageUrl(row)"
+              :show-sync-upstream-group="row.type === 'apikey' || (row.platform === 'antigravity' && row.type === 'upstream')"
+              :syncing-upstream-group="syncingUpstreamGroup.has(row.id)"
+              :manual-refresh-token="usageManualRefreshToken"
+              :batched-usage="usageBatchByAccountId[String(row.id)] ?? null"
+              :batched-usage-error="usageBatchErrorByAccountId[String(row.id)] ?? null"
+              :batched-usage-loading="usageBatchLoadingByAccountId[String(row.id)] === true"
+              :request-batched-usage="isDesktopViewport ? queueBatchedUsage : null"
+              @toggle-select="toggleSel($event.id)"
+              @test="handleTest"
+              @edit="handleEdit"
+              @bind-groups="handleEdit"
+              @delete="handleDelete"
+              @toggle-schedulable="handleToggleSchedulable"
+              @open-menu="openMenu"
+              @show-temp-unsched="handleShowTempUnsched"
+              @sync-upstream-group="syncUpstreamGroup"
+              @account-updated="handleAccountUpdated"
+              @account-error="handleAccountError"
+              @usage-loaded="handleAccountUsageLoaded(row.id, $event)"
+              @priority-error="(message: string) => appStore.showError(message)"
+            />
+          </div>
+        </div>
         <DataTable
+          v-else
           ref="dataTableRef"
           :columns="cols"
           :data="accounts"
@@ -554,6 +671,7 @@ import AccountTableActions from '@/components/admin/account/AccountTableActions.
 import AccountTableFilters from '@/components/admin/account/AccountTableFilters.vue'
 import AccountBulkActionsBar from '@/components/admin/account/AccountBulkActionsBar.vue'
 import AccountActionMenu from '@/components/admin/account/AccountActionMenu.vue'
+import AccountCard from '@/components/admin/account/AccountCard.vue'
 import ImportDataModal from '@/components/admin/account/ImportDataModal.vue'
 import ReAuthAccountModal from '@/components/admin/account/ReAuthAccountModal.vue'
 import AccountTestModal from '@/components/admin/account/AccountTestModal.vue'
@@ -788,6 +906,58 @@ const loadInitialAccountSortState = (): AccountSortState => {
 }
 const sortState = reactive<AccountSortState>(loadInitialAccountSortState())
 
+// 列表视图：默认卡片（单列横向信息卡），可切回表格；localStorage 记忆
+const ACCOUNT_VIEW_STORAGE_KEY = 'account-list-view'
+type AccountViewMode = 'card' | 'table'
+const loadInitialAccountViewMode = (): AccountViewMode => {
+  try {
+    return localStorage.getItem(ACCOUNT_VIEW_STORAGE_KEY) === 'table' ? 'table' : 'card'
+  } catch {
+    return 'card'
+  }
+}
+const viewMode = ref<AccountViewMode>(loadInitialAccountViewMode())
+const setViewMode = (mode: AccountViewMode) => {
+  viewMode.value = mode
+  try {
+    localStorage.setItem(ACCOUNT_VIEW_STORAGE_KEY, mode)
+  } catch {
+    // 视图切换本身不依赖存储可用性
+  }
+  // 切到卡片后今日统计是必显分区，若此前因列隐藏没拉过，补拉一次
+  if (mode === 'card') void refreshTodayStatsBatch()
+}
+// 卡片视图排序下拉：复用表格的 handleSort（服务端排序 + 持久化 sortState）
+const cardSortOptions = computed(() => {
+  const options = [
+    { value: 'priority:asc', label: t('admin.accounts.card.sortDefault') },
+    { value: 'name:asc', label: t('admin.accounts.card.sortNameAsc') },
+    { value: 'name:desc', label: t('admin.accounts.card.sortNameDesc') },
+    { value: 'last_used_at:desc', label: t('admin.accounts.card.sortLastUsedDesc') },
+    { value: 'created_at:desc', label: t('admin.accounts.card.sortCreatedDesc') },
+    { value: 'status:asc', label: t('admin.accounts.card.sortStatusAsc') },
+    { value: 'priority:desc', label: t('admin.accounts.card.sortPriorityDesc') }
+  ]
+  const current = `${sortState.sort_by}:${sortState.sort_order}`
+  if (!options.some(option => option.value === current)) {
+    options.unshift({ value: current, label: `${sortState.sort_by} ${sortState.sort_order === 'desc' ? '↓' : '↑'}` })
+  }
+  return options
+})
+const cardSortValue = computed(() => `${sortState.sort_by}:${sortState.sort_order}`)
+const handleCardSortChange = (event: Event) => {
+  const [key, order] = (event.target as HTMLSelectElement).value.split(':')
+  if (!key) return
+  const sortOrder = order === 'desc' ? 'desc' : 'asc'
+  // 与 DataTable 共用同一持久化 key，切回表格/刷新后排序一致
+  try {
+    localStorage.setItem(ACCOUNT_SORT_STORAGE_KEY, JSON.stringify({ key, order: sortOrder }))
+  } catch {
+    // 排序本身不依赖存储可用性
+  }
+  handleSort(key, sortOrder)
+}
+
 // Auto refresh settings
 const showAutoRefreshDropdown = ref(false)
 const autoRefreshDropdownRef = ref<HTMLElement | null>(null)
@@ -991,7 +1161,7 @@ const refreshTodayStatsBatch = async () => {
   // - today_stats column shows dedicated today's metrics.
   // - usage column also embeds today's stats for Key/Bedrock rows.
   // So we only skip fetching when BOTH columns are hidden.
-  if (hiddenColumns.has('today_stats') && hiddenColumns.has('usage')) {
+  if (viewMode.value !== 'card' && hiddenColumns.has('today_stats') && hiddenColumns.has('usage')) {
     todayStatsLoading.value = false
     todayStatsError.value = null
     return
@@ -1283,7 +1453,7 @@ const selectPage = () => {
 
 const swipeVirtualContext: SwipeSelectVirtualContext = {
   getVirtualizer: () => dataTableRef.value?.virtualizer ?? null,
-  getSortedData: () => dataTableRef.value?.sortedData ?? accounts.value,
+  getSortedData: () => viewMode.value === 'card' ? [] : (dataTableRef.value?.sortedData ?? accounts.value),
   getRowId: (row: any) => row.id,
 }
 
