@@ -10,6 +10,7 @@ import accountsAPI from './accounts'
 import proxiesAPI from './proxies'
 import redeemAPI from './redeem'
 import promoAPI from './promo'
+import campaignsAPI from './campaigns'
 import announcementsAPI from './announcements'
 import settingsAPI from './settings'
 import systemAPI from './system'
@@ -48,6 +49,7 @@ export const adminAPI = {
   proxies: proxiesAPI,
   redeem: redeemAPI,
   promo: promoAPI,
+  campaigns: campaignsAPI,
   announcements: announcementsAPI,
   settings: settingsAPI,
   system: systemAPI,
@@ -84,6 +86,7 @@ export {
   proxiesAPI,
   redeemAPI,
   promoAPI,
+  campaignsAPI,
   announcementsAPI,
   settingsAPI,
   systemAPI,

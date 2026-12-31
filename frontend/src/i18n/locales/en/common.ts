@@ -193,6 +193,7 @@ export default {
     redeemCodes: 'Redeem Codes',
     ops: 'Ops',
     promoCodes: 'Promo Codes',
+    campaigns: 'Campaigns',
     settings: 'Settings',
     myAccount: 'My Account',
     lightMode: 'Light Mode',
@@ -292,6 +293,12 @@ export default {
     verifyFailed: 'Verification failed. Please try again.',
     codeRequired: 'Verification code is required',
     invalidCode: 'Please enter a valid 6-digit code',
+    signupCampaign: {
+      title: 'Limited time: sign up and get ${amount} USD in credit',
+      remaining: '{count} left',
+      endsAt: 'Ends {time}',
+      emailNotEligible: 'This address is not eligible for the bonus, but you can still sign up. Use a common email provider to take part.'
+    },
     promoCodeLabel: 'Promo Code',
     promoCodePlaceholder: 'Enter promo code (optional)',
     promoCodeValid: 'Valid! You will receive ${amount} bonus balance',

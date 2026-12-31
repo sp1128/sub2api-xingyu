@@ -726,6 +726,18 @@ func (s *adminServiceImpl) GetUserBalanceHistory(ctx context.Context, userID int
 		return codes, total, totalRecharged, nil
 	}
 
+	if codeType == RedeemTypeCampaignBonus {
+		codes, total, err := s.listCampaignBalanceHistory(ctx, userID, params)
+		if err != nil {
+			return nil, 0, 0, err
+		}
+		totalRecharged, err := s.redeemCodeRepo.SumPositiveBalanceByUser(ctx, userID)
+		if err != nil {
+			return nil, 0, 0, err
+		}
+		return codes, total, totalRecharged, nil
+	}
+
 	if codeType == "" {
 		return s.getAllUserBalanceHistory(ctx, userID, params)
 	}
@@ -757,13 +769,17 @@ func (s *adminServiceImpl) getAllUserBalanceHistory(ctx context.Context, userID 
 	if err != nil {
 		return nil, 0, 0, err
 	}
-	codes := mergeBalanceHistoryCodes(redeemCodes, affiliateCodes, params)
+	campaignCodes, campaignTotal, err := s.listCampaignBalanceHistory(ctx, userID, pagination.PaginationParams{Page: 1, PageSize: needed})
+	if err != nil {
+		return nil, 0, 0, err
+	}
+	codes := mergeBalanceHistoryCodes(redeemCodes, append(affiliateCodes, campaignCodes...), params)
 
 	totalRecharged, err := s.redeemCodeRepo.SumPositiveBalanceByUser(ctx, userID)
 	if err != nil {
 		return nil, 0, 0, err
 	}
-	return codes, redeemTotal + affiliateTotal, totalRecharged, nil
+	return codes, redeemTotal + affiliateTotal + campaignTotal, totalRecharged, nil
 }
 
 func (s *adminServiceImpl) listRedeemBalanceHistoryForMerge(ctx context.Context, userID int64, needed int) ([]RedeemCode, int64, error) {
@@ -872,6 +888,56 @@ LIMIT $3`, userID, params.Offset(), params.Limit())
 		return nil, 0, err
 	}
 	return codes, total, nil
+}
+
+// campaignHistoryIDOffset 使活动流水的负 ID 与推广返利流水（-ledger.id）不重叠。
+const campaignHistoryIDOffset = int64(1_000_000_000_000)
+
+func (s *adminServiceImpl) listCampaignBalanceHistory(ctx context.Context, userID int64, params pagination.PaginationParams) ([]RedeemCode, int64, error) {
+	if s == nil || s.entClient == nil || userID <= 0 {
+		return nil, 0, nil
+	}
+	rows, err := s.entClient.QueryContext(ctx, `
+SELECT g.id, g.amount::double precision, g.granted_at, c.name, COUNT(*) OVER ()
+FROM campaign_grants g
+JOIN campaigns c ON c.id = g.campaign_id
+WHERE g.user_id = $1
+  AND g.status = 'granted'
+ORDER BY g.granted_at DESC, g.id DESC
+OFFSET $2
+LIMIT $3`, userID, params.Offset(), params.Limit())
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	var total int64
+	codes := make([]RedeemCode, 0)
+	for rows.Next() {
+		var (
+			id        int64
+			amount    float64
+			grantedAt time.Time
+			name      string
+		)
+		if err := rows.Scan(&id, &amount, &grantedAt, &name, &total); err != nil {
+			return nil, 0, err
+		}
+		usedBy := userID
+		usedAt := grantedAt
+		codes = append(codes, RedeemCode{
+			ID:        -(campaignHistoryIDOffset + id),
+			Code:      fmt.Sprintf("CAMPAIGN-%d", id),
+			Type:      RedeemTypeCampaignBonus,
+			Value:     amount,
+			Status:    StatusUsed,
+			UsedBy:    &usedBy,
+			UsedAt:    &usedAt,
+			Notes:     name,
+			CreatedAt: grantedAt,
+		})
+	}
+	return codes, total, rows.Err()
 }
 
 func countAffiliateBalanceHistory(ctx context.Context, client *dbent.Client, userID int64) (int64, error) {
