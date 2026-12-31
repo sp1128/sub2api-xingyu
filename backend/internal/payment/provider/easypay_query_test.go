@@ -139,8 +139,8 @@ func TestEasyPayQueryOrderStatusMapping(t *testing.T) {
 
 			var gotForm url.Values
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if r.Method != http.MethodPost {
-					t.Errorf("method = %q, want %q", r.Method, http.MethodPost)
+				if r.Method != http.MethodGet {
+					t.Errorf("method = %q, want %q", r.Method, http.MethodGet)
 				}
 				if r.URL.Path != "/api.php" {
 					t.Errorf("path = %q, want /api.php", r.URL.Path)
@@ -148,16 +148,20 @@ func TestEasyPayQueryOrderStatusMapping(t *testing.T) {
 				if err := r.ParseForm(); err != nil {
 					t.Errorf("ParseForm: %v", err)
 				}
-				// Parameters must be in the URL query (彩虹易支付 reads $_GET)
-				// and mirrored in the body for forks that read $_POST.
+				// Classic EasyPay query: parameters exactly once, in the
+				// URL query only. Gateways that merge $_GET+$_POST reject
+				// a mirrored body as act="order,order" (unknown operation).
 				gotForm = r.URL.Query()
-				for key, values := range r.PostForm {
-					if got := gotForm.Get(key); got != values[0] {
-						t.Errorf("body[%s] = %q, query has %q", key, values[0], got)
+				if len(r.PostForm) != 0 {
+					t.Errorf("body params = %v, want none (query only)", r.PostForm)
+				}
+				for key, values := range gotForm {
+					if len(values) != 1 {
+						t.Errorf("query[%s] has %d values %v, want exactly 1", key, len(values), values)
 					}
 				}
-				if len(r.PostForm) != len(gotForm) {
-					t.Errorf("body params %v do not mirror query params %v", r.PostForm, gotForm)
+				if len(r.Form) != len(gotForm) {
+					t.Errorf("merged form params %v differ from query params %v", r.Form, gotForm)
 				}
 				w.Header().Set("Content-Type", "application/json")
 				_, _ = w.Write([]byte(tt.body))

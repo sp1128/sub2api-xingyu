@@ -281,6 +281,7 @@ func TestEPayV2UnsupportedOperations(t *testing.T) {
 	f := newEPayV2Fixture(t)
 	_, err := f.provider.QueryOrder(context.Background(), "sub2_20261225AbCd1234")
 	assert.ErrorContains(t, err, "unsupported")
+	assert.ErrorIs(t, err, payment.ErrQueryOrderUnsupported)
 	_, err = f.provider.Refund(context.Background(), payment.RefundRequest{OrderID: "sub2_20261225AbCd1234", Amount: "10.00"})
 	assert.ErrorContains(t, err, "unsupported")
 	assert.NoError(t, f.provider.ConfirmNotification(context.Background(),

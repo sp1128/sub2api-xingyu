@@ -350,7 +350,7 @@ func (e *EasyPay) QueryOrder(ctx context.Context, tradeNo string) (*payment.Quer
 		// EPayV2 has no order-query API; fulfillment relies on the
 		// RSA-verified callback. Callers treat this as queryFailed and
 		// never cancel the order on it.
-		return nil, fmt.Errorf("epayv2 query order unsupported")
+		return nil, fmt.Errorf("epayv2: %w", payment.ErrQueryOrderUnsupported)
 	}
 	result, err := e.queryOrder(ctx, tradeNo)
 	if err != nil {
@@ -382,14 +382,16 @@ func (e *EasyPay) queryOrder(ctx context.Context, outTradeNo string) (*easyPayQu
 		"act": "order", "pid": e.config["pid"],
 		"key": e.config["pkey"], "out_trade_no": outTradeNo,
 	}
-	// 彩虹易支付 and ZPay read act=order parameters from $_GET only (a
-	// body-only request is answered with "No Act!"), while other forks read
-	// the form body; send them in both places.
+	// Classic EasyPay order query is a GET with parameters in the URL
+	// query only (api.php?act=order&pid=..&key=..&out_trade_no=..).
+	// Parameters must appear exactly once: some gateways merge $_GET and
+	// $_POST, so mirroring them in a POST body turns act into
+	// "order,order" and the query is rejected as an unknown operation.
 	query := url.Values{}
 	for k, v := range params {
 		query.Set(k, v)
 	}
-	body, err := e.post(ctx, e.apiBase()+"/api.php?"+query.Encode(), params)
+	body, err := e.get(ctx, e.apiBase()+"/api.php?"+query.Encode())
 	if err != nil {
 		// The request URL carries the merchant key; never let it reach logs
 		// or audit records through *url.Error.
@@ -716,6 +718,23 @@ func (e *EasyPay) resolveCID(paymentType string) string {
 func (e *EasyPay) post(ctx context.Context, endpoint string, params map[string]string) ([]byte, error) {
 	body, _, err := e.postRaw(ctx, endpoint, params)
 	return body, err
+}
+
+func (e *EasyPay) get(ctx context.Context, endpoint string) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return nil, err
+	}
+	client := e.httpClient
+	if client == nil {
+		client = &http.Client{Timeout: easypayHTTPTimeout}
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	return io.ReadAll(io.LimitReader(resp.Body, maxEasypayResponseSize))
 }
 
 func (e *EasyPay) postRaw(ctx context.Context, endpoint string, params map[string]string) ([]byte, int, error) {
