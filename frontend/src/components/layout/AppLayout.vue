@@ -1,6 +1,7 @@
 <template>
-  <div class="min-h-screen bg-[#f3f6fb] dark:bg-dark-950">
-    <!-- Background Decoration -->
+  <div class="min-h-screen bg-gray-50 dark:bg-dark-950">
+    <!-- Background Decoration：浅色细网格 + 蓝色光晕 -->
+    <div class="pointer-events-none fixed inset-0 bg-grid-lines bg-[size:40px_40px] opacity-[0.35] dark:hidden"></div>
     <div class="pointer-events-none fixed inset-0 bg-mesh-gradient"></div>
 
     <!-- Sidebar -->
@@ -15,7 +16,7 @@
       <AppHeader />
 
       <!-- Main Content -->
-      <main class="p-4 md:p-5 lg:p-6">
+      <main class="p-4 md:p-6 lg:p-8">
         <slot />
       </main>
     </div>
@@ -29,6 +30,7 @@ import { useAppStore } from '@/stores'
 import { useAuthStore } from '@/stores/auth'
 import { useOnboardingTour } from '@/composables/useOnboardingTour'
 import { useOnboardingStore } from '@/stores/onboarding'
+import { useSidebarGroups } from '@/composables/useSidebarGroups'
 import AppSidebar from './AppSidebar.vue'
 import AppHeader from './AppHeader.vue'
 
@@ -43,9 +45,14 @@ const { replayTour } = useOnboardingTour({
 })
 
 const onboardingStore = useOnboardingStore()
+const { expandAllGroups } = useSidebarGroups()
 
 onMounted(() => {
-  onboardingStore.setReplayCallback(replayTour)
+  onboardingStore.setReplayCallback(() => {
+    // 引导会高亮侧边栏里的菜单项，先展开所有分组，避免目标被折叠
+    expandAllGroups()
+    replayTour()
+  })
 })
 
 defineExpose({ replayTour })

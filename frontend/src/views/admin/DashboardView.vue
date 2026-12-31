@@ -549,17 +549,17 @@ const userTrendChartData = computed(() => {
 
   const sortedDates = Array.from(allDates).sort()
   const colors = [
-    '#228fa3',
-    '#d9af5f',
+    '#3b82f6',
     '#10b981',
     '#f59e0b',
     '#ef4444',
     '#8b5cf6',
-    '#52c7b0',
+    '#ec4899',
+    '#14b8a6',
     '#f97316',
     '#6366f1',
     '#84cc16',
-    '#ec4899',
+    '#06b6d4',
     '#a855f7'
   ]
 
