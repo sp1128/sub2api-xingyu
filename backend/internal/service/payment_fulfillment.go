@@ -138,7 +138,7 @@ func (s *PaymentService) confirmPayment(ctx context.Context, oid int64, tradeNo 
 		})
 		return fmt.Errorf("invalid paid amount from provider: %v", paid)
 	}
-	if paymentAmountMismatch(paid, o.PayAmount, PaymentOrderCurrency(o), metadata["sign_mode"] == "rsa") {
+	if paymentAmountMismatch(paid, o.PayAmount, PaymentOrderCurrency(o), paymentAllowOverpay(pk, expectedProviderKey, metadata)) {
 		s.writeAuditLog(ctx, o.ID, "PAYMENT_AMOUNT_MISMATCH", pk, map[string]any{"expected": o.PayAmount, "paid": paid, "tradeNo": tradeNo})
 		return fmt.Errorf("amount mismatch: expected %s, got %s", strconv.FormatFloat(o.PayAmount, 'f', -1, 64), strconv.FormatFloat(paid, 'f', -1, 64))
 	}
@@ -163,11 +163,29 @@ func paymentAmountDiffExceedsTolerance(actual, expected float64, currency string
 		GreaterThan(paymentAmountToleranceDecimalForCurrency(currency))
 }
 
+// paymentAllowOverpay reports whether a paid amount above the order amount
+// is acceptable for this notification. EasyPay gateways (both the classic
+// MD5 mode and EPayV2 RSA mode) may add their fee on top and report the
+// fee-inclusive amount in the callback or the act=order query answer, so
+// rejecting overpayment would strand a genuinely paid order in PENDING
+// forever. The reported money is otherwise the order amount (the fee is
+// deducted at merchant settlement, not from the reported amount), so
+// underpayment beyond tolerance still rejects. Other providers keep the
+// symmetric tolerance. Crediting is always based on the order amount,
+// never on the paid amount, so accepting an overpayment can never credit
+// more than the order is worth.
+func paymentAllowOverpay(providerKey, expectedProviderKey string, metadata map[string]string) bool {
+	if metadata["sign_mode"] == "rsa" {
+		return true
+	}
+	return strings.EqualFold(strings.TrimSpace(providerKey), payment.TypeEasyPay) ||
+		strings.EqualFold(strings.TrimSpace(expectedProviderKey), payment.TypeEasyPay)
+}
+
 // paymentAmountMismatch reports whether the paid amount is unacceptable.
-// allowOverpay (EPayV2 RSA mode) tolerates paid > expected because the
-// gateway may add its fee on top and report the fee-inclusive amount in the
-// callback; underpayment beyond tolerance is always rejected. Crediting is
-// based on the order amount, never on the paid amount.
+// allowOverpay (EasyPay) tolerates paid > expected; underpayment beyond
+// tolerance is always rejected. Crediting is based on the order amount,
+// never on the paid amount.
 func paymentAmountMismatch(paid, expected float64, currency string, allowOverpay bool) bool {
 	if allowOverpay {
 		return paymentAmountExceedsByMoreThanTolerance(expected, paid, currency)
@@ -175,6 +193,8 @@ func paymentAmountMismatch(paid, expected float64, currency string, allowOverpay
 	return paymentAmountDiffExceedsTolerance(paid, expected, currency)
 }
 
+// paymentAmountExceedsByMoreThanTolerance is shared with the refund path,
+// which caps a refund at the credited amount plus minor-unit tolerance.
 func paymentAmountExceedsByMoreThanTolerance(amount, limit float64, currency string) bool {
 	if math.IsNaN(amount) || math.IsInf(amount, 0) || math.IsNaN(limit) || math.IsInf(limit, 0) {
 		return true

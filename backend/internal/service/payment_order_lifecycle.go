@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strconv"
@@ -177,6 +178,12 @@ func (s *PaymentService) checkPaidWithOptions(ctx context.Context, o *dbent.Paym
 	resp, err := prov.QueryOrder(ctx, queryRef)
 	finishProviderCall()
 	if err != nil {
+		if errors.Is(err, payment.ErrQueryOrderUnsupported) {
+			// No upstream query API (EPayV2 RSA): status is unknowable
+			// this way, not a failure. Keep queryFailed semantics (never
+			// cancel/expire on it) without warning on every poll/verify.
+			return checkPaidResultQueryFailed
+		}
 		slog.Warn("query upstream failed", "orderID", o.ID, "error", err)
 		return checkPaidResultQueryFailed
 	}

@@ -632,4 +632,47 @@ describe('PaymentResultView', () => {
     expect(wrapper.text()).toContain('payment.methods.alipay')
     expect(wrapper.text()).not.toContain('payment.methods.alipay_direct')
   })
+
+  it('auto-closes after success when opened as a payment popup (window.opener set)', async () => {
+    vi.useFakeTimers()
+    const originalOpener = window.opener
+    Object.defineProperty(window, 'opener', { configurable: true, value: {} })
+    const closeSpy = vi.spyOn(window, 'close').mockImplementation(() => {})
+    routeState.query = { order_id: '42', status: 'success' }
+    pollOrderStatus.mockResolvedValue(orderFactory('COMPLETED'))
+
+    const wrapper = mount(PaymentResultView, {
+      global: { stubs: { OrderStatusBadge: true } },
+    })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('payment.result.success')
+    expect(closeSpy).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(1800)
+    expect(closeSpy).toHaveBeenCalledTimes(1)
+
+    closeSpy.mockRestore()
+    Object.defineProperty(window, 'opener', { configurable: true, value: originalOpener })
+  })
+
+  it('does not auto-close after success without an opener', async () => {
+    vi.useFakeTimers()
+    const originalOpener = window.opener
+    Object.defineProperty(window, 'opener', { configurable: true, value: null })
+    const closeSpy = vi.spyOn(window, 'close').mockImplementation(() => {})
+    routeState.query = { order_id: '42', status: 'success' }
+    pollOrderStatus.mockResolvedValue(orderFactory('COMPLETED'))
+
+    mount(PaymentResultView, {
+      global: { stubs: { OrderStatusBadge: true } },
+    })
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(10000)
+
+    expect(closeSpy).not.toHaveBeenCalled()
+
+    closeSpy.mockRestore()
+    Object.defineProperty(window, 'opener', { configurable: true, value: originalOpener })
+  })
 })

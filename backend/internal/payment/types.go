@@ -4,8 +4,16 @@ package payment
 
 import (
 	"context"
+	"errors"
 	"time"
 )
+
+// ErrQueryOrderUnsupported is returned by providers with no upstream
+// order-query API (EPayV2 RSA mode). It is not a query failure: the
+// upstream status is simply unknowable this way and fulfillment relies on
+// the verified callback. Callers should not log it as an error or treat
+// the order as paid/unpaid because of it.
+var ErrQueryOrderUnsupported = errors.New("query order unsupported")
 
 // PaymentType represents a supported payment method.
 type PaymentType = string

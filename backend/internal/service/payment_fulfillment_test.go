@@ -1372,8 +1372,11 @@ func TestPaymentNotificationRecoversOrderPaidLongAfterExpiry(t *testing.T) {
 	require.Equal(t, "easypay-late-trade", reloaded.PaymentTradeNo)
 }
 
-// EPayV2 RSA mode: gateway may report the fee-inclusive amount, so overpay
-// is accepted while underpay beyond the 0.01 CNY tolerance still rejects.
+// EasyPay (EPayV2 RSA and classic MD5 alike): the gateway may report the
+// fee-inclusive amount, so overpay is accepted while underpay beyond the
+// 0.01 CNY tolerance still rejects (the fee is deducted at merchant
+// settlement; the reported money is the order amount). Crediting uses the
+// order amount, so an accepted overpayment never credits extra.
 func TestPaymentAmountMismatchEPayV2AllowOverpay(t *testing.T) {
 	t.Parallel()
 	assert.False(t, paymentAmountMismatch(10.10, 10.00, "CNY", true), "fee-inclusive overpay passes")
@@ -1381,7 +1384,28 @@ func TestPaymentAmountMismatchEPayV2AllowOverpay(t *testing.T) {
 	assert.False(t, paymentAmountMismatch(9.99, 10.00, "CNY", true), "within tolerance")
 	assert.True(t, paymentAmountMismatch(9.98, 10.00, "CNY", true), "underpay beyond tolerance rejects")
 	assert.True(t, paymentAmountMismatch(0.01, 10.00, "CNY", true))
-	// Non-RSA modes keep the symmetric tolerance.
+	// Providers without allowOverpay keep the symmetric tolerance.
 	assert.True(t, paymentAmountMismatch(10.10, 10.00, "CNY", false))
 	assert.False(t, paymentAmountMismatch(10.01, 10.00, "CNY", false))
+}
+
+// Classic MD5 EasyPay notifications carry no sign_mode metadata; the
+// provider key alone must enable overpay tolerance so a fee-inclusive
+// callback (or act=order query answer) is not rejected as a mismatch,
+// while underpayment is still rejected.
+func TestPaymentAllowOverpayEasyPayMD5(t *testing.T) {
+	t.Parallel()
+	md5Metadata := map[string]string{"pid": "1001"}
+	assert.True(t, paymentAllowOverpay(payment.TypeEasyPay, payment.TypeEasyPay, md5Metadata), "md5 easypay allows overpay")
+	assert.True(t, paymentAllowOverpay("", payment.TypeEasyPay, md5Metadata), "expected provider key identifies easypay")
+	assert.True(t, paymentAllowOverpay(payment.TypeEasyPay, "", nil), "actual provider key identifies easypay")
+	assert.True(t, paymentAllowOverpay(payment.TypeEasyPay, payment.TypeEasyPay, map[string]string{"sign_mode": "rsa"}), "rsa easypay allows overpay")
+	assert.False(t, paymentAllowOverpay(payment.TypeAlipay, payment.TypeAlipay, nil), "direct alipay keeps symmetric tolerance")
+	assert.False(t, paymentAllowOverpay(payment.TypeWxpay, payment.TypeWxpay, md5Metadata), "direct wxpay keeps symmetric tolerance")
+	assert.False(t, paymentAllowOverpay("", "", nil))
+
+	allow := paymentAllowOverpay(payment.TypeEasyPay, payment.TypeEasyPay, md5Metadata)
+	assert.False(t, paymentAmountMismatch(1.03, 1.00, "CNY", allow), "md5 fee-inclusive overpay passes")
+	assert.False(t, paymentAmountMismatch(1.00, 1.00, "CNY", allow), "md5 exact amount passes")
+	assert.True(t, paymentAmountMismatch(0.97, 1.00, "CNY", allow), "md5 underpay beyond tolerance still rejects")
 }

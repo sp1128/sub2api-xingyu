@@ -29,6 +29,7 @@
             @done="onPaymentDone"
             @success="onPaymentSuccess"
             @settled="onPaymentSettled"
+            @popup-opened="onPaymentPopupOpened"
           />
         </template>
         <!-- Tab content (select phase) -->
@@ -434,6 +435,31 @@ async function invokeWechatJsapiPayment(payload: Record<string, unknown>): Promi
 
 const paymentState = ref<PaymentRecoverySnapshot>(emptyPaymentState())
 
+// Live reference to the gateway popup opened for the current order. The
+// popup lands on /payment/result after payment; without this reference the
+// parent could not close it once polling confirmed success, stranding a
+// duplicate success page. PaymentStatusPanel reports reopens through
+// @popup-opened so this always points at the current window.
+let paymentPopup: Window | null = null
+
+function onPaymentPopupOpened(popup: Window | null) {
+  paymentPopup = popup
+}
+
+function closePaymentPopup() {
+  const popup = paymentPopup
+  paymentPopup = null
+  if (!popup) return
+  try {
+    if (!popup.closed) {
+      popup.close()
+    }
+  } catch {
+    // Cross-origin popups can throw on access in some browsers; the result
+    // page also self-closes when it has an opener.
+  }
+}
+
 function persistRecoverySnapshot(snapshot: PaymentRecoverySnapshot) {
   if (typeof window === 'undefined' || !snapshot.orderId) return
   writePaymentRecoverySnapshot(window.localStorage, snapshot, PAYMENT_RECOVERY_STORAGE_KEY)
@@ -506,6 +532,7 @@ function buildWechatOAuthAuthorizeUrl(
 
 function onPaymentDone() {
   const wasSubscription = paymentState.value.orderType === 'subscription'
+  closePaymentPopup()
   resetPayment()
   selectedPlan.value = null
   if (wasSubscription) {
@@ -515,6 +542,7 @@ function onPaymentDone() {
 
 async function onPaymentSuccess() {
   const completedPayment = { ...paymentState.value }
+  closePaymentPopup()
   removeRecoverySnapshot()
   authStore.refreshUser()
   if (paymentState.value.orderType === 'subscription') {
@@ -523,7 +551,13 @@ async function onPaymentSuccess() {
   await redirectToPaymentResult(completedPayment)
 }
 
-function onPaymentSettled() {
+function onPaymentSettled(outcome: 'success' | 'cancelled' | 'expired') {
+  // Success/cancelled: the gateway page has nothing left to do, close it.
+  // Expired: leave the popup alone — the user may still be mid-payment on
+  // the hosted cashier and a late payment is recovered by the webhook.
+  if (outcome === 'success' || outcome === 'cancelled') {
+    closePaymentPopup()
+  }
   removeRecoverySnapshot()
 }
 
@@ -860,8 +894,11 @@ async function createOrder(orderAmount: number, orderType: OrderType, planId?: n
     const openWindow = (url: string) => {
       const win = window.open(url, 'paymentPopup', getPaymentPopupFeatures())
       if (!win || win.closed) {
+        paymentPopup = null
         window.location.href = url
+        return
       }
+      paymentPopup = win
     }
     const visibleMethod = normalizeVisibleMethod(requestType) || requestType
     // When user clicks the dedicated Stripe button, leave method blank so the
