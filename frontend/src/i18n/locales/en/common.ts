@@ -163,6 +163,12 @@ export default {
 
   // Navigation
   nav: {
+    groupAdmin: 'Administration',
+    groupAccess: 'Access & Usage',
+    groupBilling: 'Billing & Orders',
+    groupStatus: 'Status',
+    groupBenefits: 'Rewards',
+    groupAccount: 'Account & More',
     dashboard: 'Dashboard',
     announcements: 'Announcements',
     apiKeys: 'API Keys',
