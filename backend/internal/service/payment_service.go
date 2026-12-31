@@ -199,6 +199,7 @@ type PaymentService struct {
 	resumeService            *PaymentResumeService
 	affiliateService         *AffiliateService
 	notificationEmailService *NotificationEmailService
+	telegramNotify           *TelegramNotifyService
 }
 
 func NewPaymentService(entClient *dbent.Client, registry *payment.Registry, loadBalancer payment.LoadBalancer, redeemService *RedeemService, subscriptionSvc *SubscriptionService, configService *PaymentConfigService, userRepo UserRepository, groupRepo GroupRepository, affiliateService *AffiliateService) *PaymentService {
@@ -209,6 +210,19 @@ func NewPaymentService(entClient *dbent.Client, registry *payment.Registry, load
 
 func (s *PaymentService) SetNotificationEmailService(notificationEmailService *NotificationEmailService) {
 	s.notificationEmailService = notificationEmailService
+}
+
+// SetTelegramNotify 注入管理员 TG 通知服务（wire 装配）；nil/未配置时静默跳过。
+func (s *PaymentService) SetTelegramNotify(notify *TelegramNotifyService) {
+	s.telegramNotify = notify
+}
+
+// NotifyCallbackAnomaly 支付回调异常 TG 通知（webhook handler 调用，异步节流发送）。
+func (s *PaymentService) NotifyCallbackAnomaly(providerKey, orderID, reason string) {
+	if s == nil || s.telegramNotify == nil {
+		return
+	}
+	s.telegramNotify.NotifyCallbackAnomaly(providerKey, orderID, reason)
 }
 
 // --- Provider Registry ---

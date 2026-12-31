@@ -362,6 +362,13 @@ export default {
       completing: '正在完成注册...',
       completeRegistrationFailed: '注册失败，请检查邀请码后重试。'
     },
+    bridge: {
+      callbackTitle: '正在完成星屿账号登录',
+      callbackProcessing: '正在验证登录信息，请稍候...',
+      totpHint: '该账号已开启两步验证，请输入验证码继续。',
+      verifyAndContinue: '验证并继续',
+      failed: '一键登录失败或链接已过期，请返回商城重新点击，或使用邮箱密码登录。'
+    },
     oauthFlow: {
       profileDetailsTitle: '使用 {providerName} 资料',
       profileDetailsDescription: '选择是否将 {providerName} 的昵称或头像应用到当前账户。',

@@ -110,6 +110,13 @@ type Config struct {
 	BatchImage              BatchImageConfig              `mapstructure:"batch_image"`
 	ImageStorage            ImageStorageConfig            `mapstructure:"image_storage"`
 	Plugins                 PluginConfig                  `mapstructure:"plugins"`
+	// XingyuBridge 是星屿机场（Xboard 商城）SSO 票据兑换登录配置。
+	// 环境变量：XINGYU_API_SSO_SECRET / XINGYU_BRIDGE_ISSUER / XINGYU_BRIDGE_AUDIENCE。
+	XingyuBridge XingyuBridgeConfig `mapstructure:"xingyu_bridge"`
+	// XingyuTG 是管理员 Telegram 直发通知配置。
+	// 环境变量：XINGYU_TG_BOT_TOKEN / XINGYU_TG_ADMIN_CHAT_ID /
+	// XINGYU_TG_LARGE_RECHARGE_CNY / XINGYU_TG_API_BASE。
+	XingyuTG XingyuTGConfig `mapstructure:"xingyu_tg"`
 
 	ImageTaskResultTTLSeconds int `mapstructure:"image_task_result_ttl_seconds"`
 
@@ -1838,6 +1845,24 @@ type TurnstileConfig struct {
 	Required bool `mapstructure:"required"`
 }
 
+// XingyuBridgeConfig 星屿机场 SSO 票据兑换登录配置。
+// APISecret 为空时兑换接口 fail-close（503），与商城侧 XINGYU_API_SSO_SECRET 同名同值，
+// 部署时服务器间分发，不进仓库。Issuer/Audience 与商城票据约定一致。
+type XingyuBridgeConfig struct {
+	APISecret string `mapstructure:"api_sso_secret"`
+	Issuer    string `mapstructure:"issuer"`
+	Audience  string `mapstructure:"audience"`
+}
+
+// XingyuTGConfig 管理员 Telegram 直发通知配置。
+// BotToken 或 AdminChatID 为空时通知静默跳过。LargeRechargeCNY 为大额充值标注阈值（元）。
+type XingyuTGConfig struct {
+	BotToken         string  `mapstructure:"bot_token"`
+	AdminChatID      string  `mapstructure:"admin_chat_id"`
+	LargeRechargeCNY float64 `mapstructure:"large_recharge_cny"`
+	APIBase          string  `mapstructure:"api_base"`
+}
+
 type DefaultConfig struct {
 	AdminEmail      string  `mapstructure:"admin_email"`
 	AdminPassword   string  `mapstructure:"admin_password"`
@@ -2855,6 +2880,20 @@ func setEnvReachableDefaults() {
 	viper.SetDefault("gateway.openai_scheduler.sticky_escape_enabled", true)
 	viper.SetDefault("gateway.openai_scheduler.sticky_escape_error_rate", 0.0)
 	viper.SetDefault("gateway.openai_scheduler.sticky_escape_ttft_ms", 0)
+
+	// Xingyu bridge SSO + Telegram notify. Empty defaults registered so
+	// AutomaticEnv can reach XINGYU_BRIDGE_ISSUER / XINGYU_BRIDGE_AUDIENCE /
+	// XINGYU_TG_* when supplied purely via environment. The shared SSO secret
+	// uses the same env name as the store side (XINGYU_API_SSO_SECRET) and is
+	// bound explicitly below.
+	viper.SetDefault("xingyu_bridge.api_sso_secret", "")
+	viper.SetDefault("xingyu_bridge.issuer", "xingyu350.com")
+	viper.SetDefault("xingyu_bridge.audience", "api.xingyu350.com")
+	viper.SetDefault("xingyu_tg.bot_token", "")
+	viper.SetDefault("xingyu_tg.admin_chat_id", "")
+	viper.SetDefault("xingyu_tg.large_recharge_cny", 100.0)
+	viper.SetDefault("xingyu_tg.api_base", "https://api.telegram.org")
+	_ = viper.BindEnv("xingyu_bridge.api_sso_secret", "XINGYU_API_SSO_SECRET")
 
 	// server.trusted_proxies and security.forwarded_client_ip_headers are the
 	// other exception: load() distinguishes explicit configuration from absence

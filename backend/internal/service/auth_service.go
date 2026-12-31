@@ -87,6 +87,10 @@ type AuthService struct {
 	defaultSubAssigner    DefaultSubscriptionAssigner
 	userPlatformQuotaRepo UserPlatformQuotaRepository
 	mcpGrantRevoker       MCPGrantRevoker
+	// bridgeNonceStore 星屿机场 SSO 票据防重放存储（Redis）；nil 时兑换 fail-close。
+	bridgeNonceStore BridgeNonceStore
+	// telegramNotify 管理员 TG 通知（注册/互通建号）；nil 或未配置时静默跳过。
+	telegramNotify *TelegramNotifyService
 }
 
 type CaptchaProof struct {
@@ -270,6 +274,9 @@ func (s *AuthService) RegisterWithVerification(ctx context.Context, email, passw
 		}
 	}
 	s.postAuthUserBootstrap(ctx, user, "email", true)
+	if s.telegramNotify != nil {
+		s.telegramNotify.NotifyUserRegistered(user.Email, "email")
+	}
 	s.assignSubscriptions(ctx, user.ID, grantPlan.Subscriptions, "auto assigned by signup defaults")
 	// snapshot user × platform quota（fail-open）
 	_ = s.snapshotPlatformQuotaDefaults(ctx, user.ID, &grantPlan)
