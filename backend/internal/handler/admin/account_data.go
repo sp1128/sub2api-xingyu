@@ -82,6 +82,7 @@ type DataImportResult struct {
 	ProxyReused    int               `json:"proxy_reused"`
 	ProxyFailed    int               `json:"proxy_failed"`
 	AccountCreated int               `json:"account_created"`
+	AccountUpdated int               `json:"account_updated"`
 	AccountFailed  int               `json:"account_failed"`
 	Errors         []DataImportError `json:"errors,omitempty"`
 }
@@ -400,6 +401,14 @@ func (h *AccountHandler) importData(ctx context.Context, req DataImportRequest) 
 		}
 	}
 
+	// 导入去重索引：同一账号重新授权后导入新 JSON 时覆盖更新登录状态，
+	// 而不是新建重复账号。优先 chatgpt_account_id，其次 email+platform。
+	existingAccounts, err := h.listAccountsFiltered(ctx, "", "", "", "", 0, "", "created_at", "asc")
+	if err != nil {
+		return result, err
+	}
+	dedupe := newDataImportAccountIndex(existingAccounts)
+
 	// 收集需要异步设置隐私的 Antigravity OAuth 账号
 	var privacyAccounts []*service.Account
 
@@ -433,6 +442,50 @@ func (h *AccountHandler) importData(ctx context.Context, req DataImportRequest) 
 
 		enrichCredentialsFromIDToken(&item)
 
+		// 命中已有账号：覆盖更新凭证/状态，保留原 id、分组绑定、优先级、并发与统计。
+		if existing := dedupe.find(item); existing != nil {
+			mergedCredentials := mergeDataImportCredentials(existing.Credentials, item.Credentials)
+			mergedExtra := mergeDataImportMap(existing.Extra, item.Extra)
+			updateInput := &service.UpdateAccountInput{
+				Credentials:        mergedCredentials,
+				Extra:              mergedExtra,
+				Status:             service.StatusActive,
+				ExpiresAt:          item.ExpiresAt,
+				AutoPauseOnExpired: item.AutoPauseOnExpired,
+			}
+			if proxyID != nil {
+				updateInput.ProxyID = proxyID
+			}
+			updated, updateErr := h.adminService.UpdateAccount(ctx, existing.ID, updateInput)
+			if updateErr != nil {
+				result.AccountFailed++
+				result.Errors = append(result.Errors, DataImportError{
+					Kind:    "account",
+					Name:    item.Name,
+					Message: updateErr.Error(),
+				})
+				continue
+			}
+			// 401 等错误状态恢复：清错误信息，账号回到可调度。
+			if existing.Status == service.StatusError {
+				if cleared, clearErr := h.adminService.ClearAccountError(ctx, existing.ID); clearErr == nil && cleared != nil {
+					updated = cleared
+				}
+			}
+			if h.tokenCacheInvalidator != nil && updated != nil {
+				_ = h.tokenCacheInvalidator.InvalidateToken(ctx, updated)
+			}
+			if updated != nil {
+				dedupe.add(*updated)
+				if updated.Platform == service.PlatformAntigravity && updated.Type == service.AccountTypeOAuth {
+					privacyAccounts = append(privacyAccounts, updated)
+				}
+				h.scheduleGrokImportProbe(updated)
+			}
+			result.AccountUpdated++
+			continue
+		}
+
 		accountInput := &service.CreateAccountInput{
 			Name:                 item.Name,
 			Notes:                item.Notes,
@@ -465,6 +518,15 @@ func (h *AccountHandler) importData(ctx context.Context, req DataImportRequest) 
 			privacyAccounts = append(privacyAccounts, created)
 		}
 		h.scheduleGrokImportProbe(created)
+		// 同批重复导入项后续命中刚新建账号走更新，不再重复新建。
+		createdForIndex := *created
+		if len(createdForIndex.Credentials) == 0 {
+			createdForIndex.Credentials = item.Credentials
+		}
+		if createdForIndex.Platform == "" {
+			createdForIndex.Platform = item.Platform
+		}
+		dedupe.add(createdForIndex)
 		result.AccountCreated++
 	}
 
@@ -765,6 +827,117 @@ func enrichCredentialsFromIDToken(item *DataAccount) {
 	setIfMissing("chatgpt_account_id", userInfo.ChatGPTAccountID)
 	setIfMissing("chatgpt_user_id", userInfo.ChatGPTUserID)
 	setIfMissing("organization_id", userInfo.OrganizationID)
+}
+
+// dataImportAccountIndex 通用导入去重索引。
+// 匹配优先级：chatgpt_account_id（+platform）> email+platform。
+// email 兜底仅当任一侧无 chatgpt_account_id 时生效：邮箱相同但
+// account_id 不同视为不同账号（不同 workspace），不覆盖、新建。
+// 存量已有重复时保留最旧 id（分组/统计都在它身上）。
+type dataImportAccountIndex struct {
+	byAccountID map[string]*service.Account
+	byEmail     map[string]*service.Account
+}
+
+func newDataImportAccountIndex(accounts []service.Account) *dataImportAccountIndex {
+	idx := &dataImportAccountIndex{
+		byAccountID: make(map[string]*service.Account),
+		byEmail:     make(map[string]*service.Account),
+	}
+	for i := range accounts {
+		idx.add(accounts[i])
+	}
+	return idx
+}
+
+func dataImportCredentialString(credentials map[string]any, key string) string {
+	if credentials == nil {
+		return ""
+	}
+	v, _ := credentials[key].(string)
+	return strings.TrimSpace(v)
+}
+
+func dataImportAccountEmail(name string, credentials map[string]any) string {
+	email := strings.ToLower(dataImportCredentialString(credentials, "email"))
+	if email == "" && strings.Contains(name, "@") {
+		email = strings.ToLower(strings.TrimSpace(name))
+	}
+	return email
+}
+
+func (idx *dataImportAccountIndex) add(account service.Account) {
+	if account.IsCredentialShadow() {
+		return
+	}
+	platform := strings.ToLower(strings.TrimSpace(account.Platform))
+	acc := account
+	if id := dataImportCredentialString(account.Credentials, "chatgpt_account_id"); id != "" {
+		key := platform + "|" + id
+		if existing, ok := idx.byAccountID[key]; !ok || acc.ID <= existing.ID {
+			idx.byAccountID[key] = &acc
+		}
+	}
+	if email := dataImportAccountEmail(account.Name, account.Credentials); email != "" {
+		key := platform + "|" + email
+		if existing, ok := idx.byEmail[key]; !ok || acc.ID <= existing.ID {
+			idx.byEmail[key] = &acc
+		}
+	}
+}
+
+func (idx *dataImportAccountIndex) find(item DataAccount) *service.Account {
+	platform := strings.ToLower(strings.TrimSpace(item.Platform))
+	incomingID := dataImportCredentialString(item.Credentials, "chatgpt_account_id")
+	if incomingID != "" {
+		if existing, ok := idx.byAccountID[platform+"|"+incomingID]; ok {
+			return existing
+		}
+	}
+	email := dataImportAccountEmail(item.Name, item.Credentials)
+	if email == "" {
+		return nil
+	}
+	existing, ok := idx.byEmail[platform+"|"+email]
+	if !ok {
+		return nil
+	}
+	// 邮箱相同但双方 account_id 都存在且不同：不同账号，不覆盖。
+	existingID := dataImportCredentialString(existing.Credentials, "chatgpt_account_id")
+	if incomingID != "" && existingID != "" && incomingID != existingID {
+		return nil
+	}
+	return existing
+}
+
+// mergeDataImportCredentials 覆盖更新凭证：新值覆盖旧值；
+// 新 JSON 缺 refresh_token 时保留旧的自动续期凭据。
+func mergeDataImportCredentials(existing, incoming map[string]any) map[string]any {
+	merged := make(map[string]any, len(existing)+len(incoming))
+	for k, v := range existing {
+		merged[k] = v
+	}
+	for k, v := range incoming {
+		if s, ok := v.(string); ok && strings.TrimSpace(s) == "" {
+			continue
+		}
+		merged[k] = v
+	}
+	return merged
+}
+
+func mergeDataImportMap(existing, incoming map[string]any) map[string]any {
+	if len(existing) == 0 && len(incoming) == 0 {
+		return nil
+	}
+	merged := make(map[string]any, len(existing)+len(incoming))
+	for k, v := range existing {
+		merged[k] = v
+	}
+	for k, v := range incoming {
+		merged[k] = v
+	}
+	return merged
 }
 
 func normalizeProxyStatus(status string) string {

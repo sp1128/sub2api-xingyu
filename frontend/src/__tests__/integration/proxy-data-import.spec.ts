@@ -34,6 +34,7 @@ describe('Proxy ImportDataModal', () => {
     proxy_reused: 0,
     proxy_failed: 1,
     account_created: 0,
+    account_updated: 0,
     account_failed: 0,
     errors: [{ kind: 'proxy', name: 'invalid proxy', message: 'invalid port' }]
   }

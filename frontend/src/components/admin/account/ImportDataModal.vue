@@ -302,6 +302,7 @@ const handleImport = async () => {
 
     const msgParams: Record<string, unknown> = {
       account_created: res.account_created,
+      account_updated: res.account_updated ?? 0,
       account_failed: res.account_failed,
       proxy_created: res.proxy_created,
       proxy_reused: res.proxy_reused,
@@ -309,7 +310,7 @@ const handleImport = async () => {
     }
     if (res.account_failed > 0 || res.proxy_failed > 0) {
       // 部分成功也创建了数据;弹窗关闭时通过 imported 通知父组件刷新列表
-      if (res.account_created > 0 || res.proxy_created > 0) {
+      if (res.account_created > 0 || (res.account_updated ?? 0) > 0 || res.proxy_created > 0) {
         hasCreatedData.value = true
       }
       appStore.showError(t('admin.accounts.dataImportCompletedWithErrors', msgParams))

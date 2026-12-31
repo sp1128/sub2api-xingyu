@@ -317,3 +317,116 @@ func TestImportDataReusesProxyAndSkipsDefaultGroup(t *testing.T) {
 	require.Len(t, adminSvc.createdAccounts, 1)
 	require.True(t, adminSvc.createdAccounts[0].SkipDefaultGroupBind)
 }
+
+// 通用导入去重：同一账号重新授权导入新 JSON 应覆盖更新而非新建。
+func importDataAccounts(t *testing.T, router *gin.Engine, accounts []map[string]any) map[string]any {
+	t.Helper()
+	payload := map[string]any{
+		"data": map[string]any{
+			"type":     dataType,
+			"version":  dataVersion,
+			"proxies":  []map[string]any{},
+			"accounts": accounts,
+		},
+		"skip_default_group_bind": true,
+	}
+	body, _ := json.Marshal(payload)
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/admin/accounts/data", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	router.ServeHTTP(rec, req)
+	require.Equal(t, http.StatusOK, rec.Code)
+	var resp struct {
+		Code int            `json:"code"`
+		Data map[string]any `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Equal(t, 0, resp.Code)
+	return resp.Data
+}
+
+func TestImportDataUpdatesExistingByChatGPTAccountID(t *testing.T) {
+	router, adminSvc := setupAccountDataRouter()
+	adminSvc.accounts = []service.Account{{
+		ID: 21, Name: "tykes_overage7w@icloud.com", Platform: service.PlatformOpenAI,
+		Type: service.AccountTypeOAuth, Status: service.StatusError,
+		Credentials: map[string]any{
+			"email": "tykes_overage7w@icloud.com", "chatgpt_account_id": "acc-1",
+			"access_token": "old", "refresh_token": "keep-me",
+		},
+		Concurrency: 2, Priority: 10,
+	}}
+	result := importDataAccounts(t, router, []map[string]any{{
+		"name": "tykes_overage7w@icloud.com", "platform": service.PlatformOpenAI,
+		"type": service.AccountTypeOAuth, "concurrency": 3, "priority": 50,
+		"credentials": map[string]any{
+			"email": "tykes_overage7w@icloud.com", "chatgpt_account_id": "acc-1",
+			"access_token": "new",
+		},
+	}})
+	require.Equal(t, float64(0), result["account_created"])
+	require.Equal(t, float64(1), result["account_updated"])
+	require.Len(t, adminSvc.createdAccounts, 0)
+	require.Equal(t, 1, adminSvc.updateAccountCalls)
+	require.Equal(t, int64(21), adminSvc.lastUpdateAccountID)
+	require.Equal(t, "new", adminSvc.lastUpdateAccountInput.Credentials["access_token"])
+	require.Equal(t, "keep-me", adminSvc.lastUpdateAccountInput.Credentials["refresh_token"], "缺 refresh_token 时保留旧续期凭据")
+	require.Equal(t, service.StatusActive, adminSvc.lastUpdateAccountInput.Status, "401 错误状态恢复 active")
+	require.Equal(t, 1, adminSvc.clearAccountErrorCalls)
+	require.Nil(t, adminSvc.lastUpdateAccountInput.GroupIDs, "分组绑定保留不动")
+	require.Nil(t, adminSvc.lastUpdateAccountInput.Priority, "优先级保留不动")
+	require.Nil(t, adminSvc.lastUpdateAccountInput.Concurrency, "并发保留不动")
+}
+
+func TestImportDataUpdatesExistingByEmail(t *testing.T) {
+	router, adminSvc := setupAccountDataRouter()
+	adminSvc.accounts = []service.Account{{
+		ID: 22, Name: "a@example.com", Platform: service.PlatformOpenAI,
+		Type: service.AccountTypeOAuth, Status: service.StatusActive,
+		Credentials: map[string]any{"email": "a@example.com", "access_token": "old"},
+	}}
+	result := importDataAccounts(t, router, []map[string]any{{
+		"name": "a@example.com", "platform": service.PlatformOpenAI,
+		"type": service.AccountTypeOAuth, "concurrency": 3, "priority": 50,
+		"credentials": map[string]any{"email": "A@Example.com", "chatgpt_account_id": "acc-9", "access_token": "new"},
+	}})
+	require.Equal(t, float64(1), result["account_updated"])
+	require.Len(t, adminSvc.createdAccounts, 0)
+	require.Equal(t, "acc-9", adminSvc.lastUpdateAccountInput.Credentials["chatgpt_account_id"], "回填 account_id")
+}
+
+func TestImportDataSameEmailDifferentAccountIDCreates(t *testing.T) {
+	router, adminSvc := setupAccountDataRouter()
+	adminSvc.accounts = []service.Account{{
+		ID: 23, Name: "a@example.com", Platform: service.PlatformOpenAI,
+		Type: service.AccountTypeOAuth, Status: service.StatusActive,
+		Credentials: map[string]any{"email": "a@example.com", "chatgpt_account_id": "acc-1", "access_token": "old"},
+	}}
+	result := importDataAccounts(t, router, []map[string]any{{
+		"name": "a@example.com", "platform": service.PlatformOpenAI,
+		"type": service.AccountTypeOAuth, "concurrency": 3, "priority": 50,
+		"credentials": map[string]any{"email": "a@example.com", "chatgpt_account_id": "acc-2", "access_token": "new"},
+	}})
+	require.Equal(t, float64(1), result["account_created"], "account_id 不同视为不同账号新建")
+	require.Equal(t, float64(0), result["account_updated"])
+	require.Equal(t, 0, adminSvc.updateAccountCalls)
+}
+
+func TestImportDataNewAccountCreatesAndBatchDedupes(t *testing.T) {
+	router, adminSvc := setupAccountDataRouter()
+	adminSvc.accounts = []service.Account{}
+	account := map[string]any{
+		"name": "new@example.com", "platform": service.PlatformOpenAI,
+		"type": service.AccountTypeOAuth, "concurrency": 3, "priority": 50,
+		"credentials": map[string]any{"email": "new@example.com", "chatgpt_account_id": "acc-new", "access_token": "t1"},
+	}
+	duplicate := map[string]any{
+		"name": "new@example.com", "platform": service.PlatformOpenAI,
+		"type": service.AccountTypeOAuth, "concurrency": 3, "priority": 50,
+		"credentials": map[string]any{"email": "new@example.com", "chatgpt_account_id": "acc-new", "access_token": "t2"},
+	}
+	result := importDataAccounts(t, router, []map[string]any{account, duplicate})
+	require.Equal(t, float64(1), result["account_created"])
+	require.Equal(t, float64(1), result["account_updated"], "同批第二条更新第一条")
+	require.Len(t, adminSvc.createdAccounts, 1)
+}
