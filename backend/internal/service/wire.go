@@ -72,7 +72,7 @@ func ProvideAuthService(
 	affiliateService *AffiliateService,
 	userPlatformQuotaRepo UserPlatformQuotaRepository,
 	mcpOAuthService *MCPOAuthService,
-	redisClient *redis.Client,
+	bridgeNonceStore BridgeNonceStore,
 	telegramNotify *TelegramNotifyService,
 ) *AuthService {
 	svc := NewAuthService(
@@ -95,9 +95,7 @@ func ProvideAuthService(
 	if mcpOAuthService != nil {
 		svc.SetMCPGrantRevoker(mcpOAuthService)
 	}
-	if store := NewRedisBridgeNonceStore(redisClient); store != nil {
-		svc.SetBridgeNonceStore(store)
-	}
+	svc.SetBridgeNonceStore(bridgeNonceStore)
 	svc.SetTelegramNotify(telegramNotify)
 	return svc
 }

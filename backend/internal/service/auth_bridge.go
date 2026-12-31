@@ -15,7 +15,6 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/pkg/logger"
 
 	"github.com/golang-jwt/jwt/v5"
-	"github.com/redis/go-redis/v9"
 )
 
 // 星屿机场（Xboard 商城）SSO 票据兑换登录。
@@ -55,7 +54,6 @@ const (
 	bridgeMaxTicketLifetime = 90 * time.Second
 	bridgeClockSkew         = 30 * time.Second
 	bridgeNonceTTL          = 120 * time.Second
-	bridgeRedisKeyPrefix    = "xingyu:bridge:used:"
 
 	// 互通新用户默认值（与开放注册默认一致）：余额 0、并发 2、RPM 5。
 	// 分组走公开分组默认可绑（OpenAI 组为公开组），专属 beta 组不在默认范围。
@@ -64,32 +62,10 @@ const (
 	bridgeDefaultRPMLimit    = 5
 )
 
-// BridgeNonceStore 票据单次消费存储。Consume 必须原子：首次返回 true，重复返回 false。
+// BridgeNonceStore 票据单次消费存储（Redis 实现见 repository 包）。
+// Consume 必须原子：首次返回 true，重复返回 false。
 type BridgeNonceStore interface {
 	Consume(ctx context.Context, key string, ttl time.Duration) (bool, error)
-}
-
-// RedisBridgeNonceStore 基于 Redis SET NX 的防重放存储。
-type RedisBridgeNonceStore struct {
-	client *redis.Client
-}
-
-func NewRedisBridgeNonceStore(client *redis.Client) *RedisBridgeNonceStore {
-	if client == nil {
-		return nil
-	}
-	return &RedisBridgeNonceStore{client: client}
-}
-
-func (s *RedisBridgeNonceStore) Consume(ctx context.Context, key string, ttl time.Duration) (bool, error) {
-	if s == nil || s.client == nil {
-		return false, errors.New("bridge nonce store unavailable")
-	}
-	ok, err := s.client.SetNX(ctx, bridgeRedisKeyPrefix+key, "1", ttl).Result()
-	if err != nil {
-		return false, err
-	}
-	return ok, nil
 }
 
 // SetBridgeNonceStore 注入防重放存储（wire 装配）。
@@ -190,10 +166,10 @@ func parseBridgeTicket(tokenString, secret, issuer, audience string, now time.Ti
 	if claims.ExpiresAt == nil || claims.IssuedAt == nil {
 		return nil, ErrBridgeInvalidTicket
 	}
-	if claims.ExpiresAt.Time.Sub(claims.IssuedAt.Time) > bridgeMaxTicketLifetime {
+	if claims.ExpiresAt.Sub(claims.IssuedAt.Time) > bridgeMaxTicketLifetime {
 		return nil, ErrBridgeInvalidTicket
 	}
-	if claims.IssuedAt.Time.After(now.Add(bridgeClockSkew)) {
+	if claims.IssuedAt.After(now.Add(bridgeClockSkew)) {
 		return nil, ErrBridgeInvalidTicket
 	}
 
