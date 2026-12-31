@@ -3,6 +3,15 @@ export default {
       title: 'Account Management',
       description: 'Manage AI platform accounts and credentials',
       createAccount: 'Create Account',
+      health: {
+        all: 'All',
+        available: 'Available',
+        limited: 'Limited / temp unavailable',
+        error: 'Error',
+        inactive: 'Inactive / unscheduled',
+        unschedulable: 'Scheduling off',
+        thisPage: '(this page, click to filter)'
+      },
       autoRefresh: 'Auto Refresh',
       enableAutoRefresh: 'Enable auto refresh',
       refreshInterval5s: '5 seconds',

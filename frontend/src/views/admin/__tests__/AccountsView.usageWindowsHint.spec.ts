@@ -184,6 +184,7 @@ describe('admin AccountsView usage windows hint', () => {
 
   it('keeps Ollama Cloud in the single usage column and ignores legacy column preferences', async () => {
     localStorage.setItem('account-hidden-columns', JSON.stringify(['ollama_cloud_usage']))
+    localStorage.setItem('account-hidden-columns-version', 'compact-columns-v2')
     const wrapper = mountView()
     await flushPromises()
 
@@ -193,6 +194,8 @@ describe('admin AccountsView usage windows hint', () => {
   })
 
   it('renders the upstream billing trust warning next to the declared-rate column', async () => {
+    localStorage.setItem('account-hidden-columns', JSON.stringify([]))
+    localStorage.setItem('account-hidden-columns-version', 'compact-columns-v2')
     const wrapper = mountView()
     await flushPromises()
 

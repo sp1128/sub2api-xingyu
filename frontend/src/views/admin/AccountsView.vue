@@ -161,6 +161,23 @@
             </template>
           </AccountTableActions>
         </div>
+        <div class="mt-2 flex flex-wrap items-center gap-1.5 text-sm" data-testid="account-health-bar">
+          <button
+            v-for="item in healthSummary"
+            :key="item.key"
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors"
+            :class="params.status === item.filter
+              ? 'border-primary-500 bg-primary-50 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300'
+              : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-dark-700 dark:bg-dark-800 dark:text-gray-300 dark:hover:bg-dark-700'"
+            @click="applyHealthFilter(item.filter)"
+          >
+            <span class="h-2 w-2 rounded-full" :class="item.dotClass" />
+            {{ item.label }}
+            <span class="font-semibold">{{ item.count }}</span>
+          </button>
+          <span class="text-xs text-gray-400 dark:text-dark-500">{{ t('admin.accounts.health.thisPage') }}</span>
+        </div>
         <div
           v-if="hasPendingListSync"
           class="mt-2 flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-700/40 dark:bg-amber-900/20 dark:text-amber-200"
@@ -255,6 +272,7 @@
                   <Icon name="refresh" size="xs" :class="{ 'animate-spin': syncingUpstreamGroup.has(row.id) }" />
                 </button>
               </div>
+              <span class="text-xs text-gray-400 dark:text-dark-500">#{{ row.id }}</span>
               <span
                 v-if="accountDisplayEmail(row)"
                 class="text-xs text-gray-500 dark:text-gray-400 truncate max-w-[200px]"
@@ -300,8 +318,17 @@
             <AccountCapacityCell :account="row" />
           </template>
           <template #cell-status="{ row }">
-            <div class="flex items-center gap-1.5">
+            <div class="flex flex-col items-start gap-1">
               <AccountStatusIndicator :account="row" @show-temp-unsched="handleShowTempUnsched" />
+              <span
+                v-if="row.status === 'error' && row.error_message"
+                class="max-w-[220px] truncate text-[11px] leading-4 text-red-500 dark:text-red-400"
+                :title="row.error_message"
+              >{{ row.error_message }}</span>
+              <span
+                v-else-if="!row.schedulable && row.status === 'active'"
+                class="text-[11px] leading-4 text-gray-400 dark:text-dark-500"
+              >{{ t('admin.accounts.health.unschedulable') }}</span>
             </div>
           </template>
           <template #cell-schedulable="{ row }">
@@ -693,11 +720,11 @@ const accountToolsDropdownStyle = computed(() => ({
   width: `${accountToolsDropdownPosition.width}px`
 }))
 const hiddenColumns = reactive<Set<string>>(new Set())
-const DEFAULT_HIDDEN_COLUMNS = ['today_stats', 'proxy', 'notes', 'scheduler_score', 'rate_multiplier']
+const DEFAULT_HIDDEN_COLUMNS = ['today_stats', 'proxy', 'notes', 'scheduler_score', 'rate_multiplier', 'id', 'upstream_billing_rate', 'created_at', 'expires_at']
 const HIDDEN_COLUMNS_KEY = 'account-hidden-columns'
 // One-time migration: hide scheduler score for existing admins too, because showing it opt-ins to heavy backend scoring.
 const HIDDEN_COLUMNS_VERSION_KEY = 'account-hidden-columns-version'
-const HIDDEN_COLUMNS_CURRENT_VERSION = 'scheduler-score-hidden-by-default'
+const HIDDEN_COLUMNS_CURRENT_VERSION = 'compact-columns-v2'
 
 // Account filter settings
 const ACCOUNT_FILTER_STORAGE_KEY = 'account-filter-values'
@@ -1051,7 +1078,7 @@ const loadSavedColumns = () => {
       })
       // Older saved column layouts may have scheduler_score visible; migrate them to the new safe default once.
       if (localStorage.getItem(HIDDEN_COLUMNS_VERSION_KEY) !== HIDDEN_COLUMNS_CURRENT_VERSION) {
-        hiddenColumns.add('scheduler_score')
+        ;['scheduler_score', 'id', 'upstream_billing_rate', 'created_at', 'expires_at'].forEach(key => hiddenColumns.add(key))
         localStorage.setItem(HIDDEN_COLUMNS_KEY, JSON.stringify([...hiddenColumns]))
         localStorage.setItem(HIDDEN_COLUMNS_VERSION_KEY, HIDDEN_COLUMNS_CURRENT_VERSION)
       }
@@ -1205,6 +1232,34 @@ const {
   rows: accounts,
   getId: (account) => account.id
 })
+
+// 综合健康状态：把 status/schedulable/限流/临时不可调度合并成一个可读结论
+type AccountHealth = 'available' | 'limited' | 'error' | 'inactive'
+const accountHealth = (a: AccountListItem): AccountHealth => {
+  const now = Date.now()
+  if (a.status === 'error') return 'error'
+  if (a.status === 'inactive') return 'inactive'
+  if (a.rate_limit_reset_at && new Date(a.rate_limit_reset_at).getTime() > now) return 'limited'
+  if (a.temp_unschedulable_until && new Date(a.temp_unschedulable_until).getTime() > now) return 'limited'
+  if (a.overload_until && new Date(a.overload_until).getTime() > now) return 'limited'
+  if (!a.schedulable) return 'inactive'
+  return 'available'
+}
+const healthSummary = computed(() => {
+  const counts: Record<AccountHealth, number> = { available: 0, limited: 0, error: 0, inactive: 0 }
+  accounts.value.forEach(a => { counts[accountHealth(a)]++ })
+  return [
+    { key: 'all', filter: '', label: t('admin.accounts.health.all'), count: pagination.total, dotClass: 'bg-gray-400' },
+    { key: 'available', filter: 'active', label: t('admin.accounts.health.available'), count: counts.available, dotClass: 'bg-emerald-500' },
+    { key: 'limited', filter: 'rate_limited', label: t('admin.accounts.health.limited'), count: counts.limited, dotClass: 'bg-amber-500' },
+    { key: 'error', filter: 'error', label: t('admin.accounts.health.error'), count: counts.error, dotClass: 'bg-red-500' },
+    { key: 'inactive', filter: 'inactive', label: t('admin.accounts.health.inactive'), count: counts.inactive, dotClass: 'bg-gray-300 dark:bg-dark-500' }
+  ]
+})
+const applyHealthFilter = (filter: string) => {
+  ;(params as any).status = (params as any).status === filter ? '' : filter
+  debouncedReload()
+}
 
 const selectingAllResults = ref(false)
 const selectedAllResultIDs = ref<Set<number> | null>(null)

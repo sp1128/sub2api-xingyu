@@ -3,6 +3,15 @@ export default {
       title: '账号管理',
       description: '管理 AI 平台账号和 Cookie',
       createAccount: '添加账号',
+      health: {
+        all: '全部',
+        available: '可用',
+        limited: '限流/暂不可用',
+        error: '异常',
+        inactive: '停用/未调度',
+        unschedulable: '已关闭调度',
+        thisPage: '（本页统计，点击筛选）'
+      },
       autoRefresh: '自动刷新',
       enableAutoRefresh: '启用自动刷新',
       refreshInterval5s: '5 秒',

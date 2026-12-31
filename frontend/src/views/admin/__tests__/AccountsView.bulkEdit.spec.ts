@@ -211,7 +211,7 @@ describe('admin AccountsView bulk edit scope', () => {
     expect(wrapper.get('[data-test="bulk-edit-modal"]').attributes('data-target-mode')).toBe('filtered')
   })
 
-  it('renders the created_at column by default', async () => {
+  it('hides the created_at column by default (compact columns)', async () => {
     listAccounts.mockResolvedValue({
       items: [
         {
@@ -271,12 +271,9 @@ describe('admin AccountsView bulk edit scope', () => {
     await flushPromises()
 
     const columnKeys = wrapper.findAll('[data-test="column-key"]').map(node => node.text())
-    expect(columnKeys).toContain('created_at')
-    const columns = wrapper.getComponent(DataTableStub).props('columns') as Array<{ key: string; label: string; sortable: boolean }>
-    expect(columns.find(column => column.key === 'created_at')).toMatchObject({
-      label: 'admin.accounts.columns.createdAt',
-      sortable: true
-    })
+    expect(columnKeys).not.toContain('created_at')
+    expect(columnKeys).toContain('usage')
+    expect(wrapper.find('[data-testid="account-health-bar"]').exists()).toBe(true)
   })
 
   it('passes the loaded global probe state to every upstream billing cell', async () => {
