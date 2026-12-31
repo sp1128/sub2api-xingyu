@@ -22,6 +22,8 @@ var authProviderTypes = map[string]struct{}{
 	"oidc":     {},
 	"wechat":   {},
 	"dingtalk": {},
+	// 星屿机场（Xboard 商城）SSO 互通身份，见 internal/service/auth_bridge.go。
+	"xingyu-store": {},
 }
 
 func validateAuthProviderType(value string) error {

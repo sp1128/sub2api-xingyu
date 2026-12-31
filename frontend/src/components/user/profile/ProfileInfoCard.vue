@@ -269,7 +269,8 @@ const providerLabels = computed<Record<UserAuthProvider, string>>(() => ({
   oidc: t('profile.authBindings.providers.oidc', { providerName: props.oidcProviderName }),
   wechat: t('profile.authBindings.providers.wechat'),
   github: 'GitHub',
-  google: 'Google'
+  google: 'Google',
+  'xingyu-store': '星屿机场'
 }))
 
 function formatCurrency(value: number): string {
@@ -284,7 +285,8 @@ function normalizeProvider(value: string): UserAuthProvider | null {
     normalized === 'dingtalk' ||
     normalized === 'wechat' ||
     normalized === 'github' ||
-    normalized === 'google'
+    normalized === 'google' ||
+    normalized === 'xingyu-store'
   ) {
     return normalized
   }
