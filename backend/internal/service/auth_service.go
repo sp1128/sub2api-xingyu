@@ -574,7 +574,7 @@ func (s *AuthService) Login(ctx context.Context, email, password string) (string
 	verifier := s.storeVerifierOrNil()
 	bridgeEligible := verifier != nil && !isReservedEmail(email) &&
 		!strings.HasSuffix(email, "@sub2api.local") &&
-		!(localExists && user.IsAdmin())
+		(!localExists || !user.IsAdmin())
 
 	if bridgeEligible && (!localExists || s.hasBridgeIdentity(ctx, user.ID)) {
 		// 商城优先：无本地用户（建号）或已绑身份（权威源）。

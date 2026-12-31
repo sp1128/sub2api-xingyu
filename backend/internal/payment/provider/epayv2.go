@@ -116,12 +116,12 @@ func normalizeRSAKeyPEM(key string, private bool) string {
 		label = "PRIVATE KEY"
 	}
 	var buf strings.Builder
-	buf.WriteString("-----BEGIN " + label + "-----\n")
+	_, _ = buf.WriteString("-----BEGIN " + label + "-----\n")
 	for len(body) > 64 {
-		buf.WriteString(body[:64] + "\n")
+		_, _ = buf.WriteString(body[:64] + "\n")
 		body = body[64:]
 	}
-	buf.WriteString(body + "\n-----END " + label + "-----\n")
+	_, _ = buf.WriteString(body + "\n-----END " + label + "-----\n")
 	return buf.String()
 }
 

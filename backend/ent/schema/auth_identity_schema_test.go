@@ -97,12 +97,16 @@ func TestAuthIdentityFoundationSchemas(t *testing.T) {
 		}
 		for _, value := range []string{"email", "linuxdo", "wechat", "oidc", "github", "google", "dingtalk", "xingyu-store"} {
 			for _, v := range descriptor.Validators {
-				require.NoError(t, v.(func(string) error)(value))
+				validate, ok := v.(func(string) error)
+				require.True(t, ok)
+				require.NoError(t, validate(value))
 			}
 		}
 		var unknownErr error
 		for _, v := range descriptor.Validators {
-			if err := v.(func(string) error)("unknown"); err != nil {
+			validate, ok := v.(func(string) error)
+			require.True(t, ok)
+			if err := validate("unknown"); err != nil {
 				unknownErr = err
 			}
 		}
