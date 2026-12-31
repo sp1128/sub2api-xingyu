@@ -5,19 +5,19 @@ export default {
   theme: {
     extend: {
       colors: {
-        // 主色调 - 星屿品牌深蓝
+        // 主色调 - 星屿品牌薄荷青 / 科技青蓝（600 / 700 适配白色文字）
         primary: {
-          50: '#f0f5fc',
-          100: '#dde9fa',
-          200: '#c0d6f6',
-          300: '#9cbef0',
-          400: '#719fe3',
-          500: '#467bc4',
-          600: '#244b85',
-          700: '#193a69',
-          800: '#122d53',
-          900: '#0c203e',
-          950: '#07152b'
+          50: '#effdfa',
+          100: '#d3faf2',
+          200: '#a8f3e7',
+          300: '#70e6d9',
+          400: '#35d2c9',
+          500: '#12b5b5',
+          600: '#007f89',
+          700: '#006574',
+          800: '#075260',
+          900: '#0a414f',
+          950: '#042b38'
         },
         // 辅助色 - 星屿品牌金（克制点缀：描边 / active 指示 / 图标底）
         accent: {
@@ -33,19 +33,19 @@ export default {
           900: '#5c401b',
           950: '#34220c'
         },
-        // 深色模式背景 - 深海军蓝阶（950 页面底 / 900 表体 / 800 卡片与表头；侧栏用 primary-900 品牌深蓝）
+        // 深色模式背景 - 深青蓝海军阶（950 页面底 / 900 表体 / 800 卡片与表头；侧栏用 primary-900 品牌深青蓝）
         dark: {
-          50: '#f5f7fa',
-          100: '#e9eef5',
-          200: '#cfd9e7',
-          300: '#a5b4cb',
-          400: '#889ab5',
-          500: '#637793',
-          600: '#40516c',
-          700: '#293850',
-          800: '#1b2940',
-          900: '#111d31',
-          950: '#0a1120'
+          50: '#f3f9fa',
+          100: '#e3f0f3',
+          200: '#c8dfe6',
+          300: '#9fbfcd',
+          400: '#769eaf',
+          500: '#527d91',
+          600: '#385d72',
+          700: '#234257',
+          800: '#142f42',
+          900: '#0c2032',
+          950: '#061421'
         }
       },
       fontFamily: {
@@ -65,22 +65,22 @@ export default {
         mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
       },
       boxShadow: {
-        glass: '0 8px 32px rgba(0, 0, 0, 0.08)',
-        'glass-sm': '0 4px 16px rgba(0, 0, 0, 0.06)',
-        glow: '0 0 20px rgba(70, 123, 196, 0.28)',
-        'glow-lg': '0 0 40px rgba(70, 123, 196, 0.38)',
-        card: '0 1px 3px rgba(10, 20, 40, 0.06), 0 1px 2px rgba(10, 20, 40, 0.04)',
-        'card-hover': '0 10px 32px rgba(10, 20, 40, 0.12)',
-        'inner-glow': 'inset 0 1px 0 rgba(255, 255, 255, 0.1)'
+        glass: '0 8px 32px rgba(8, 119, 132, 0.09)',
+        'glass-sm': '0 4px 16px rgba(8, 119, 132, 0.06)',
+        glow: '0 0 20px rgba(18, 181, 181, 0.24)',
+        'glow-lg': '0 0 40px rgba(18, 181, 181, 0.34)',
+        card: '0 1px 3px rgba(8, 82, 99, 0.06), 0 1px 2px rgba(8, 82, 99, 0.04)',
+        'card-hover': '0 10px 32px rgba(8, 119, 132, 0.12)',
+        'inner-glow': 'inset 0 1px 0 rgba(210, 255, 249, 0.18)'
       },
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
-        'gradient-primary': 'linear-gradient(135deg, #467bc4 0%, #193a69 100%)',
-        'gradient-dark': 'linear-gradient(135deg, #1b2940 0%, #0a1120 100%)',
+        'gradient-primary': 'linear-gradient(135deg, #007f89 0%, #006f91 50%, #075b87 100%)',
+        'gradient-dark': 'linear-gradient(135deg, #142f42 0%, #061421 100%)',
         'gradient-glass':
-          'linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%)',
+          'linear-gradient(135deg, rgba(255,255,255,0.28) 0%, rgba(211,250,242,0.10) 100%)',
         'mesh-gradient':
-          'radial-gradient(at 40% 20%, rgba(70, 123, 196, 0.10) 0px, transparent 50%), radial-gradient(at 80% 0%, rgba(217, 175, 95, 0.06) 0px, transparent 50%), radial-gradient(at 0% 50%, rgba(70, 123, 196, 0.07) 0px, transparent 50%)'
+          'radial-gradient(at 40% 20%, rgba(112, 230, 217, 0.18) 0px, transparent 50%), radial-gradient(at 80% 0%, rgba(56, 189, 248, 0.09) 0px, transparent 50%), radial-gradient(at 0% 50%, rgba(53, 210, 201, 0.12) 0px, transparent 50%)'
       },
       animation: {
         'fade-in': 'fadeIn 0.3s ease-out',
@@ -118,8 +118,8 @@ export default {
           '100%': { backgroundPosition: '200% 0' }
         },
         glow: {
-          '0%': { boxShadow: '0 0 20px rgba(70, 123, 196, 0.28)' },
-          '100%': { boxShadow: '0 0 30px rgba(217, 175, 95, 0.35)' }
+          '0%': { boxShadow: '0 0 20px rgba(18, 181, 181, 0.24)' },
+          '100%': { boxShadow: '0 0 30px rgba(53, 210, 201, 0.36)' }
         }
       },
       backdropBlur: {
