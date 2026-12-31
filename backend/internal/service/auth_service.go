@@ -92,6 +92,8 @@ type AuthService struct {
 	bridgeNonceStore BridgeNonceStore
 	// telegramNotify 管理员 TG 通知（注册/互通建号）；nil 或未配置时静默跳过。
 	telegramNotify *TelegramNotifyService
+	// campaignService 活动赠送；nil 时不参与任何活动。
+	campaignService *CampaignService
 	// storeVerifier 商城同密码验证客户端；nil 时按配置惰性构造，未配置功能关闭。
 	storeVerifier       StorePasswordVerifier
 	passwordLimiterOnce sync.Once
@@ -311,6 +313,8 @@ func (s *AuthService) RegisterWithVerification(ctx context.Context, email, passw
 			}
 		}
 	}
+
+	user = s.applySignupCampaign(ctx, user, "email")
 
 	// 生成token
 	token, err := s.GenerateToken(ctx, user)
@@ -914,6 +918,7 @@ func (s *AuthService) loginOrRegisterOAuthWithTokenPair(ctx context.Context, ema
 	}
 	if created {
 		user = s.applyOAuthSignupPromoCode(ctx, user, promoCode)
+		user = s.applySignupCampaign(ctx, user, signupSource)
 	}
 	tokenPair, err := s.GenerateTokenPair(ctx, user, "")
 	if err != nil {
@@ -940,6 +945,36 @@ func (s *AuthService) applyOAuthSignupPromoCode(ctx context.Context, user *User,
 	}
 	if updatedUser, err := s.userRepo.GetByID(ctx, user.ID); err == nil {
 		return updatedUser
+	}
+	return user
+}
+
+// SetCampaignService 注入活动服务（wire 装配）。
+func (s *AuthService) SetCampaignService(campaignService *CampaignService) {
+	s.campaignService = campaignService
+}
+
+// ApplySignupCampaign 供分步完成的第三方注册流程在提交后调用，按已落库的注册渠道发放活动赠送。
+func (s *AuthService) ApplySignupCampaign(ctx context.Context, userID int64) {
+	if s.campaignService == nil || userID <= 0 {
+		return
+	}
+	user, err := s.userRepo.GetByID(ctx, userID)
+	if err != nil {
+		logger.LegacyPrintf("service.auth", "[Auth] Failed to load user %d for signup campaign: %v", userID, err)
+		return
+	}
+	s.applySignupCampaign(ctx, user, user.SignupSource)
+}
+
+// applySignupCampaign 为新建账号发放注册活动赠送；到账后返回余额已更新的用户。
+// 只能在账号确实是本次新建、且已提交后调用。
+func (s *AuthService) applySignupCampaign(ctx context.Context, user *User, signupSource string) *User {
+	if s.campaignService == nil || !s.campaignService.GrantSignupBonus(ctx, user, signupSource) {
+		return user
+	}
+	if updated, err := s.userRepo.GetByID(ctx, user.ID); err == nil {
+		return updated
 	}
 	return user
 }

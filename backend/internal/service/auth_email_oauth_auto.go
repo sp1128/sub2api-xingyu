@@ -145,6 +145,7 @@ func (s *AuthService) loginOrRegisterVerifiedEmailOAuth(
 		}
 	} else {
 		user = s.applyOAuthSignupPromoCode(ctx, user, promoCode)
+		user = s.applySignupCampaign(ctx, user, providerType)
 	}
 	s.RecordSuccessfulLogin(ctx, user.ID)
 

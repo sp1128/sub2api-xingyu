@@ -251,6 +251,9 @@ func (s *AuthService) loginOrRegisterBridgeUser(ctx context.Context, ticket *bri
 		return nil, false, err
 	}
 	s.postAuthUserBootstrap(ctx, user, bridgeSignupSource, true)
+	if created {
+		user = s.applySignupCampaign(ctx, user, bridgeSignupSource)
+	}
 	return user, created, nil
 }
 

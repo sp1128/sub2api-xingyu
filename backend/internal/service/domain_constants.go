@@ -190,6 +190,8 @@ const (
 	RedeemTypeSubscription     = domain.RedeemTypeSubscription
 	RedeemTypeInvitation       = domain.RedeemTypeInvitation
 	RedeemTypeAffiliateBalance = "affiliate_balance"
+	// RedeemTypeCampaignBonus 活动赠送，仅用于余额流水展示，不对应真实兑换码。
+	RedeemTypeCampaignBonus = "campaign_bonus"
 )
 
 // PromoCode status constants

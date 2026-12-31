@@ -126,6 +126,13 @@ func RegisterUserRoutes(
 			announcements.POST("/:id/read", h.Announcement.MarkRead)
 		}
 
+		// 活动赠送到账提示
+		campaigns := authenticated.Group("/campaigns")
+		{
+			campaigns.GET("/notices", h.Campaign.ListNotices)
+			campaigns.POST("/notices/ack", h.Campaign.AckNotices)
+		}
+
 		// 卡密兑换
 		redeem := authenticated.Group("/redeem")
 		{

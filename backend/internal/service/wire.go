@@ -74,6 +74,7 @@ func ProvideAuthService(
 	mcpOAuthService *MCPOAuthService,
 	bridgeNonceStore BridgeNonceStore,
 	telegramNotify *TelegramNotifyService,
+	campaignService *CampaignService,
 ) *AuthService {
 	svc := NewAuthService(
 		entClient,
@@ -97,6 +98,7 @@ func ProvideAuthService(
 	}
 	svc.SetBridgeNonceStore(bridgeNonceStore)
 	svc.SetTelegramNotify(telegramNotify)
+	svc.SetCampaignService(campaignService)
 	return svc
 }
 
@@ -904,6 +906,7 @@ var ProviderSet = wire.NewSet(
 	NewProxyService,
 	NewRedeemService,
 	NewPromoService,
+	NewCampaignService,
 	NewUsageService,
 	NewDashboardService,
 	ProvidePricingService,
