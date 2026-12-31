@@ -165,11 +165,23 @@
             <div data-testid="account-card-today-cost" class="text-sm font-medium tabular-nums text-emerald-600 dark:text-emerald-400">
               {{ formatCurrency(todayStats.cost) }}
             </div>
-            <div
+            <button
               v-if="todayStats.upstream_errors != null && todayStats.upstream_errors > 0"
-              class="text-xs tabular-nums text-red-600 dark:text-red-400"
+              type="button"
+              data-testid="account-card-upstream-errors"
+              class="block max-w-full text-left text-xs tabular-nums text-red-600 underline decoration-dotted underline-offset-2 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
+              :title="t('admin.accounts.card.upstreamErrorsView')"
+              @click="errorsDrawerOpen = true"
             >
               {{ t('admin.accounts.stats.upstreamErrors') }} {{ formatNumber(todayStats.upstream_errors) }}
+            </button>
+            <div
+              v-if="latestUpstreamError"
+              data-testid="account-card-latest-upstream-error"
+              class="mt-0.5 line-clamp-2 break-words text-[11px] leading-snug text-red-500/90 dark:text-red-400/90"
+              :title="latestUpstreamError"
+            >
+              {{ latestUpstreamError }}
             </div>
           </template>
           <div v-else class="text-sm text-gray-400 dark:text-dark-500">—</div>
@@ -260,11 +272,18 @@
       <Icon name="exclamationTriangle" size="xs" class="shrink-0" />
       <span class="min-w-0 break-words" :title="noticeText">{{ noticeText }}</span>
     </div>
+
+    <AccountUpstreamErrorsDrawer
+      :open="errorsDrawerOpen"
+      :account-id="account.id"
+      :account-name="account.name"
+      @close="errorsDrawerOpen = false"
+    />
   </article>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AccountStatusIndicator from '@/components/account/AccountStatusIndicator.vue'
 import AccountUsageCell from '@/components/account/AccountUsageCell.vue'
@@ -279,6 +298,9 @@ import {
   deriveAccountCardStatus,
   type AccountCardStatus
 } from './accountCardStatus'
+import AccountUpstreamErrorsDrawer from './AccountUpstreamErrorsDrawer.vue'
+import { opsAPI } from '@/api/admin/ops'
+import { sanitizeUpstreamErrorText, todayStartISO } from './upstreamErrorText'
 
 const props = withDefaults(
   defineProps<{
@@ -412,6 +434,37 @@ const concurrencyFull = computed(() => {
   const max = props.account.concurrency
   return max > 0 && (props.account.current_concurrency || 0) >= max
 })
+
+// 上游错误详情：点击计数打开抽屉；卡片直显最近一条摘要（仅有错误时拉取）。
+const errorsDrawerOpen = ref(false)
+const latestUpstreamError = ref('')
+watch(
+  () => props.todayStats?.upstream_errors,
+  async (count) => {
+    if (!count || count <= 0) {
+      latestUpstreamError.value = ''
+      return
+    }
+    try {
+      const result = await opsAPI.listUpstreamErrors({
+        account_id: props.account.id,
+        page: 1,
+        page_size: 1,
+        start_time: todayStartISO()
+      })
+      const latest = result.items?.[0]
+      latestUpstreamError.value = latest
+        ? sanitizeUpstreamErrorText(
+            [latest.status_code, latest.model, latest.message].filter(Boolean).join(' · '),
+            120
+          )
+        : ''
+    } catch {
+      latestUpstreamError.value = ''
+    }
+  },
+  { immediate: true }
+)
 
 // AccountStatusIndicator 只在有主徽章表达不了的额外信号时出现：
 // 模型级限流、临时不可调度（可点开详情）、配额超限。

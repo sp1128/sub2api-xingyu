@@ -47,7 +47,13 @@ export default {
         errorFallback: 'Account error — see details',
         rateLimitedUntil: 'Rate limited, expected to recover at {time}',
         tempUnschedulableUntil: 'Temporarily unschedulable, expected to recover at {time}',
-        overloadedUntil: 'Overloaded, expected to recover at {time}'
+        overloadedUntil: 'Overloaded, expected to recover at {time}',
+        upstreamErrorsView: "View today's upstream error details",
+        upstreamErrorsTitle: '{name} · Upstream errors today',
+        upstreamErrorsHint: 'Latest 20 with time/model/status/message',
+        upstreamErrorsEmpty: 'No upstream errors recorded today',
+        upstreamErrorsLoadFailed: 'Failed to load error details',
+        upstreamErrorsNoMessage: '(no error message)'
       },
       autoRefresh: 'Auto Refresh',
       enableAutoRefresh: 'Enable auto refresh',

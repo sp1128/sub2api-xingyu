@@ -47,7 +47,13 @@ export default {
         errorFallback: '账号异常，请查看详情',
         rateLimitedUntil: '限流中，预计 {time} 恢复',
         tempUnschedulableUntil: '临时不可调度，预计 {time} 恢复',
-        overloadedUntil: '负载过重，预计 {time} 恢复'
+        overloadedUntil: '负载过重，预计 {time} 恢复',
+        upstreamErrorsView: '查看今日上游错误详情',
+        upstreamErrorsTitle: '{name} · 今日上游错误',
+        upstreamErrorsHint: '最近 20 条，含时间/模型/状态码/错误信息',
+        upstreamErrorsEmpty: '今日暂无上游错误记录',
+        upstreamErrorsLoadFailed: '错误详情加载失败',
+        upstreamErrorsNoMessage: '（无错误信息）'
       },
       autoRefresh: '自动刷新',
       enableAutoRefresh: '启用自动刷新',
