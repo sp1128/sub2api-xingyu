@@ -193,6 +193,7 @@ export default {
     redeemCodes: '兑换码',
     ops: '运维监控',
     promoCodes: '优惠码',
+    campaigns: '活动管理',
     settings: '系统设置',
     myAccount: '我的账户',
     lightMode: '浅色模式',
@@ -291,6 +292,12 @@ export default {
     verifyFailed: '验证失败，请重试。',
     codeRequired: '请输入验证码',
     invalidCode: '请输入有效的6位验证码',
+    signupCampaign: {
+      title: '限时活动：注册即送 ${amount} 美元额度',
+      remaining: '剩余 {count} 个名额',
+      endsAt: '截止 {time}',
+      emailNotEligible: '这个邮箱不参与赠送，但可以正常注册。换用常见邮箱即可参加。'
+    },
     promoCodeLabel: '优惠码',
     promoCodePlaceholder: '输入优惠码（可选）',
     promoCodeValid: '有效！注册后将获得 ${amount} 赠送余额',
