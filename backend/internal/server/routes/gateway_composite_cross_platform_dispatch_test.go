@@ -484,6 +484,7 @@ func TestCompositeAmbiguousModelChatCompletionsForwardedViaOpenAIGatewayUpstream
 		nil,
 		compositeResolver,
 		cfg,
+		nil,
 	)
 
 	requestBody := `{"model":"` + compositeDispatchPublicModel + `","messages":[{"role":"user","content":"hi"}],"stream":false}`

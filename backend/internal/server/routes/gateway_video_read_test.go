@@ -778,6 +778,7 @@ func newVideoRouteHarness(t *testing.T, bridgeEnabled bool, groupPlatform string
 		nil,
 		compositeResolver,
 		cfg,
+		nil,
 	)
 
 	return &videoRouteHarness{

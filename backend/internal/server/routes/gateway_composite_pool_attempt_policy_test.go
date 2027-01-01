@@ -461,6 +461,7 @@ func newCompositePoolAttemptPolicyRouter(t *testing.T, in attemptPolicyRouterInp
 		nil,
 		compositeResolver,
 		cfg,
+		nil,
 	)
 	return router
 }

@@ -324,6 +324,7 @@ func newCompositePoolPolicyTestRouter(t *testing.T, in poolPolicyRouterInput) (*
 		nil,
 		compositeResolver,
 		cfg,
+		nil,
 	)
 	return router, openAIGateway
 }

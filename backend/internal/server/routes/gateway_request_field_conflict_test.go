@@ -173,6 +173,7 @@ func TestGatewayRoutesTextBodyLimitAppliesBeforeGroupMiddleware(t *testing.T) {
 		}),
 		nil, nil, nil, nil, nil,
 		&config.Config{Gateway: config.GatewayConfig{MaxBodySize: 1 << 20, TextMaxBodySize: 256}},
+		nil,
 	)
 	body := `{"model":"a","input":"` + strings.Repeat("x", 1024) + `","model":"b"}`
 	for _, path := range []string{"/v1/embeddings", "/v1/alpha/search", "/v1/systemone", "/backend-api/codex/alpha/search", "/embeddings", "/alpha/search"} {
