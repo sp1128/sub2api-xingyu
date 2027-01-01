@@ -117,7 +117,8 @@ type Config struct {
 	// XingyuTG 是管理员 Telegram 直发通知配置。
 	// 环境变量：XINGYU_TG_BOT_TOKEN / XINGYU_TG_ADMIN_CHAT_ID /
 	// XINGYU_TG_LARGE_RECHARGE_CNY / XINGYU_TG_API_BASE。
-	XingyuTG XingyuTGConfig `mapstructure:"xingyu_tg"`
+	XingyuTG      XingyuTGConfig      `mapstructure:"xingyu_tg"`
+	XingyuArchive XingyuArchiveConfig `mapstructure:"xingyu_archive"`
 
 	ImageTaskResultTTLSeconds int `mapstructure:"image_task_result_ttl_seconds"`
 
@@ -2905,6 +2906,7 @@ func setEnvReachableDefaults() {
 	_ = viper.BindEnv("xingyu_bridge.api_sso_secret", "XINGYU_API_SSO_SECRET")
 	_ = viper.BindEnv("xingyu_bridge.store_verify_url", "XINGYU_STORE_VERIFY_URL")
 	_ = viper.BindEnv("xingyu_bridge.password_verify_secret", "XINGYU_API_PASSWORD_VERIFY_SECRET")
+	bindXingyuArchiveEnv()
 
 	// server.trusted_proxies and security.forwarded_client_ip_headers are the
 	// other exception: load() distinguishes explicit configuration from absence
