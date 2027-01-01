@@ -631,6 +631,18 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/admin/conversation-archive',
+    name: 'AdminConversationArchive',
+    component: () => import('@/views/admin/ConversationArchiveView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: true,
+      title: 'Conversation Archive',
+      titleKey: 'admin.conversationArchive.title',
+      descriptionKey: 'admin.conversationArchive.description'
+    }
+  },
+  {
     path: '/admin/settings',
     name: 'AdminSettings',
     component: () => import('@/views/admin/SettingsView.vue'),

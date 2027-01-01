@@ -2,6 +2,7 @@
 package routes
 
 import (
+	"github.com/Wei-Shaw/sub2api/internal/archive"
 	"github.com/Wei-Shaw/sub2api/internal/handler"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/response"
 	"github.com/Wei-Shaw/sub2api/internal/server/middleware"
@@ -19,7 +20,12 @@ func RegisterAdminRoutes(
 	stepUpAuth middleware.StepUpAuthMiddleware,
 	settingService *service.SettingService,
 	panelRateLimiter *middleware.PanelRateLimiter,
+	conversationArchive ...*archive.Archive,
 ) {
+	var archiveStore *archive.Archive
+	if len(conversationArchive) > 0 {
+		archiveStore = conversationArchive[0]
+	}
 	// 插件 UI 使用短时能力 URL，仅提供经过安装校验的静态资源。
 	v1.GET("/plugin-ui/:token/*path", h.Admin.Plugin.ServeUIAsset)
 
@@ -77,6 +83,9 @@ func RegisterAdminRoutes(
 
 		// 活动管理
 		registerCampaignRoutes(admin, h)
+
+		// 对话留存查看（敏感原文，step-up 二次验证）
+		registerConversationArchiveRoutes(admin, archiveStore, stepUpAuth)
 
 		// 系统设置
 		registerSettingsRoutes(admin, h, stepUpAuth)

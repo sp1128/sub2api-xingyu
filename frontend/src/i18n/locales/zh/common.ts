@@ -194,6 +194,7 @@ export default {
     ops: '运维监控',
     promoCodes: '优惠码',
     campaigns: '活动管理',
+    conversationArchive: '对话留存',
     settings: '系统设置',
     myAccount: '我的账户',
     lightMode: '浅色模式',

@@ -194,6 +194,7 @@ export default {
     ops: 'Ops',
     promoCodes: 'Promo Codes',
     campaigns: 'Campaigns',
+    conversationArchive: 'Conversation Archive',
     settings: 'Settings',
     myAccount: 'My Account',
     lightMode: 'Light Mode',

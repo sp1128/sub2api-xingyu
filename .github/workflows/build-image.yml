@@ -12,7 +12,7 @@ on:
       image_tag:
         description: GHCR image tag to build
         required: true
-        default: v0.2.34-bridge.16
+        default: v0.2.34-bridge.17
         type: string
 
 permissions:
@@ -49,7 +49,7 @@ jobs:
           elif [ "$REF_NAME" = "feat/v0.2.34-bridge" ]; then
             tag="v0.2.34-bridge.2"
           elif [ "$REF_NAME" = "feat/password-bridge" ]; then
-            tag="v0.2.34-bridge.16"
+            tag="v0.2.34-bridge.17"
           else
             echo "Unsupported branch: $REF_NAME" >&2
             exit 1
