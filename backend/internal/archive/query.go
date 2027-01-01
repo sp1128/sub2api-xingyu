@@ -151,7 +151,7 @@ func (s LocalStorage) Get(ctx context.Context, key string) ([]byte, error) {
 		}
 		return nil, fmt.Errorf("open conversation archive object: %w", err)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	info, err := file.Stat()
 	if err != nil {
@@ -240,7 +240,7 @@ func (s *R2Storage) Get(ctx context.Context, key string) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("get conversation archive R2 object: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	switch resp.StatusCode {
 	case http.StatusOK:
@@ -466,7 +466,7 @@ func (a *Archive) List(
 			err,
 		)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	for rows.Next() {
 		entry, err := scanArchiveEntry(rows)
@@ -516,7 +516,7 @@ func readArchiveRecord(
 			err,
 		)
 	}
-	defer reader.Close()
+	defer func() { _ = reader.Close() }()
 
 	scanner := bufio.NewScanner(reader)
 	scanner.Buffer(make([]byte, 64*1024), archiveMaxLineSize)
